@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="mark.svg" alt="Monas" width="56" height="46">
+  <img src="mark.svg" alt="monas" width="56" height="46">
 </p>
 
 <h1 align="center">The ionosphere, live</h1>

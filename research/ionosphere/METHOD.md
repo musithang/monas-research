@@ -40,7 +40,7 @@ On a shared frequency, or with a broadcaster's splatter nearby, it may be
 something else, and the page cannot tell.
 
 Everything comes from monasd's `/v1/doppler` route (in
-[the SDRTop API reference](https://github.com/musithang/sdrtop/blob/main/user_docs/api.md#doppler)), asked every two seconds
+[the sdrtop API reference](https://github.com/musithang/sdrtop/blob/main/user_docs/api.md#doppler)), asked every two seconds
 for the windows newer than the last one the page has. Windows monasd had
 already let go before the page asked are drawn as a grey band marked
 "missed", never as quiet sky.

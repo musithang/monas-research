@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="mark.svg" alt="Monas" width="56" height="46">
+  <img src="mark.svg" alt="monas" width="56" height="46">
 </p>
 
 <h1 align="center">The hum as a clock</h1>
@@ -119,7 +119,7 @@ yours.
 
 ## On the command line
 
-Under the page are three tools. `enf_trace`, in the Monas crate, turns a WAV
+Under the page are three tools. `enf_trace`, in the `monas` crate, turns a WAV
 into a trace, `match.py` looks for that trace in a log, and `optical.py`
 gets one from video instead. The page's search is a straight port of
 `match.py`, and a test keeps the two giving the same answers. How it all

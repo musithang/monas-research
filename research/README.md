@@ -1,8 +1,7 @@
 # Research
 
-Measurements anyone can repeat with a radio on a desk. Each one has its
-recipe (what you need, what to run, what you should see) and its method (how
-the numbers are made and what they do and do not show).
+Each experiment includes a guide and a reference run. The audio demo and
+the bundled radio recordings can all be explored without radio hardware.
 
 - [The flaw in the quartz](quartz/): Bluetooth LE devices nearby, placed by
   their crystal's error, and a device that changes its address but not its

@@ -67,7 +67,7 @@ point at, and that is what the 170-second rule is there for.
 
 ## Make the test material
 
-Generate three five-minute mono PCM WAVs for offline Monas development. The files share a seeded noise sequence. `drifting.wav` adds a tone near 100 Hz whose frequency is twice the measured grid frequency. `steady.wav` adds a fixed 100 Hz tone. `noise.wav` contains the background alone.
+Generate three five-minute mono PCM WAVs for offline development of `monas`. The files share a seeded noise sequence. `drifting.wav` adds a tone near 100 Hz whose frequency is twice the measured grid frequency. `steady.wav` adds a fixed 100 Hz tone. `noise.wav` contains the background alone.
 
 Run from the repository root with Python 3.10 or newer.
 
@@ -86,8 +86,11 @@ For a real recording, the [ENF-WHU dataset](https://github.com/ghua-ac/ENF-WHU-D
 
 ## Extract the frequency trace
 
+The Rust extractor is an example in the `monas` crate in [sdrtop](https://github.com/musithang/sdrtop). Set `sdrtop` to the path of a local sdrtop checkout. Run these commands from the monas-research root in the same shell used to generate the fixtures.
+
 ```sh
-cargo run -p monas --locked --example enf_trace -- "$work/fixtures/drifting.wav" 1 2 \
+sdrtop=/path/to/sdrtop
+cargo run --manifest-path "$sdrtop/Cargo.toml" -p monas --locked --example enf_trace -- "$work/fixtures/drifting.wav" 1 2 \
   > "$work/drifting-trace.csv"
 ```
 
@@ -137,7 +140,7 @@ For a video with sound on a 50 Hz grid, extract its first audio track to WAV and
 
 ```sh
 ffmpeg -nostdin -v error -n -i "$work/video/stationary.nut" -map 0:a:0 -c:a pcm_s16le "$work/video/audio.wav"
-cargo run -p monas --locked --example enf_trace -- "$work/video/audio.wav" 1 2 \
+cargo run --manifest-path "$sdrtop/Cargo.toml" -p monas --locked --example enf_trace -- "$work/video/audio.wav" 1 2 \
   > "$work/video/audio-trace.csv"
 ```
 

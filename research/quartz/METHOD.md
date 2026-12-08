@@ -12,7 +12,7 @@ little off the channel's nominal frequency. The amount differs from device to
 device, drifts slowly with temperature, and does not change when the device
 changes its address.
 
-- **Carrier offset, in ppm.** Monas measures it on every packet that passes
+- **Carrier offset, in ppm.** The `monas` engine measures it on every packet that passes
   its CRC and converts it to parts per million of the channel it was heard
   on. Parts per million and not hertz, because a device advertises on three
   channels 78 MHz apart, and the same crystal reads 3 % more hertz on the
@@ -25,7 +25,7 @@ changes its address.
   not on the crystal, so it can separate devices the offset alone would not.
 
 Both come from monasd's census (`/v1/net/census`, in
-[the SDRTop API reference](https://github.com/musithang/sdrtop/blob/main/user_docs/api.md)); the terminal shows the same
+[the sdrtop API reference](https://github.com/musithang/sdrtop/blob/main/user_docs/api.md)); the terminal shows the same
 two as `CFO` and `MOD` in [the Census](https://github.com/musithang/sdrtop/blob/main/user_docs/net-le.md).
 
 ## Not a new idea
@@ -85,7 +85,7 @@ some by 0.3 to 0.9 ppm, while the census's sigma for each was about 0.01.
 Compared over their whole lives, an old address and its successor would sit
 many sigma apart for drift alone. Compared over the minute either side of
 the swap, the drift has no time to grow, and the sigma is what the packets
-of that minute carry. Monas's census gives running means; the page takes
+of that minute carry. The `monas` census gives running means; the page takes
 the one before the window out of the one at its end
 (`(m₂n₂ − m₁n₁) / (n₂ − n₁)`, its sigma scaled by `√(n₂ / (n₂ − n₁))`).
 

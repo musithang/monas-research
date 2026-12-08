@@ -2,19 +2,34 @@
   <img src="research/enf/mark.svg" alt="" width="56" height="46">
 </p>
 
-<h1 align="center">Monas Research</h1>
+<h1 align="center">monas research</h1>
 
-<p align="center">Hands-on experiments in timing and frequency, from mains hum in audio recordings to radio signals.</p>
+<p align="center">Reproducible experiments in signal measurement.</p>
 
-| Experiment | What you measure | Method |
+<p align="center">
+  <a href="https://github.com/musithang/monas-research/actions/workflows/research-tests.yml"><img src="https://github.com/musithang/monas-research/actions/workflows/research-tests.yml/badge.svg?branch=main" alt="Research tests"></a>
+</p>
+
+These experiments use small changes in frequency to estimate when a recording started, observe the ionosphere, and compare Bluetooth LE oscillators. They began in [sdrtop](https://github.com/musithang/sdrtop). Live radio capture uses `monasd` from the same project.
+
+## Experiments
+
+| Experiment | Measurement | Reproduce it |
 | --- | --- | --- |
-| [The hum as a clock](research/enf/README.md) | When a recording was made, using small changes in mains frequency. | [Read](research/enf/METHOD.md) |
-| [The ionosphere, live](research/ionosphere/README.md) | How the ionosphere shifts the frequency of shortwave time signals. | [Read](research/ionosphere/METHOD.md) |
-| [The flaw in the quartz](research/quartz/README.md) | Tiny differences in the crystal oscillators of Bluetooth LE devices. | [Read](research/quartz/METHOD.md) |
+| [The hum as a clock](research/enf/README.md) | Estimate an audio recording's start time by matching mains hum to a grid frequency log. | [ENF reference run](research/enf/METHOD.md#reference-run) |
+| [The ionosphere, live](research/ionosphere/README.md) | Follow Doppler shifts in shortwave time signals and compare carriers to account for receiver drift. | [Ionosphere reference run](research/ionosphere/METHOD.md#reference-run) |
+| [The flaw in the quartz](research/quartz/README.md) | Compare Bluetooth LE carrier offsets and measure how often they agree in a sample capture. | [Quartz reference run](research/quartz/METHOD.md#reference-run) |
 
-Originally developed in [SDRTop](https://github.com/musithang/sdrtop).
+## Try it locally
 
-## License
+From a clone of this repository, start the ENF demo with Python 3.
 
-Original code and documentation are under the [MIT License](LICENSE).
-The [Fraunhofer ISE grid data](research/enf/METHOD.md) is CC BY 4.0, and the [Natural Earth map data](research/ionosphere/METHOD.md) is in the public domain.
+```sh
+python3 -I research/enf/server.py
+```
+
+Open [the ENF demo](http://127.0.0.1:7380/?demo) to recover the known start time of a synthetic clip using recorded grid data. The ionosphere and quartz guides include replay modes for their bundled captures. All three demos can run without radio hardware.
+
+## License and data
+
+The original code and documentation are [MIT-licensed](LICENSE). The [Fraunhofer ISE grid data](research/enf/METHOD.md#make-the-test-material) is CC BY 4.0. The [Natural Earth map data](research/ionosphere/METHOD.md#the-globe) is in the public domain.

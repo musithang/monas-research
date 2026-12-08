@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="mark.svg" alt="Monas" width="56" height="46">
+  <img src="mark.svg" alt="monas" width="56" height="46">
 </p>
 
 <h1 align="center">The flaw in the quartz</h1>
@@ -55,7 +55,7 @@ radio, no monasd. `&speed=1` plays it in real time.
 ## Try it with a radio
 
 You need a HackRF One with a 2.4 GHz antenna, and Python 3. Other radios that
-reach 2.4 GHz and run Monas's Bluetooth views (a PlutoSky R2, a PortaPack H4M
+reach 2.4 GHz and run the `monas` Bluetooth views (a PlutoSky R2, a PortaPack H4M
 in HackRF mode) may work; I have only tried the HackRF.
 
 1. **Get monasd** 0.8.2 or newer: `cargo install monasd --locked`, or the
