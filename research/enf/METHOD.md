@@ -5,6 +5,21 @@ what that time is worth. If you only want to run it, the [README](README.md)
 is enough. Most of what follows are my notes from building it, numbers
 included, because the numbers are where it went wrong in interesting ways.
 
+## Reference run
+
+From the repository root, with Node.js 24 and Python 3.12:
+
+```sh
+node research/enf/test/engine.mjs
+```
+
+Expect `PASS`. The test generates a 300 s audio clip from the Freiburg grid
+reference embedded in `index.html`. The clip's known start is
+2026-11-09 19:15:17 UTC. The recovered start must be less than 0.1 s from
+that time, and the JavaScript and Python matchers must agree on the
+candidate starts to the millisecond. The tolerance applies to this
+synthetic audio clip.
+
 ## The page
 
 The page decodes the sound at 8 kHz and then follows every harmonic of 50 Hz

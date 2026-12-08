@@ -4,6 +4,20 @@ How the ionosphere page gets its lines, why a pair of carriers is worth
 more than one, how the sun's moments are worked out, and what the page does
 not show. If you only want to run it, the [README](README.md) is enough.
 
+## Reference run
+
+From the repository root, with Node.js 24:
+
+```sh
+node research/ionosphere/test/replay.mjs research/ionosphere/index.html research/ionosphere/fixture.json
+```
+
+Expect `PASS`. The test simulates the receiver API using the bundled
+`fixture.json` and uses a separate synthetic capture for playback. It also
+checks that the calculated sunrise for Budapest on 2026-11-28 is within
+60 s of 06:06:40 UTC. These checks cover playback and solar calculations.
+Measuring live Doppler shifts requires a receiver.
+
 ## One line per window
 
 monasd's doppler lab mixes each carrier down to zero, filters it down to a
@@ -26,7 +40,7 @@ On a shared frequency, or with a broadcaster's splatter nearby, it may be
 something else, and the page cannot tell.
 
 Everything comes from monasd's `/v1/doppler` route (in
-[the API reference](../../user_docs/api.md#doppler)), asked every two seconds
+[the SDRTop API reference](https://github.com/musithang/sdrtop/blob/main/user_docs/api.md#doppler)), asked every two seconds
 for the windows newer than the last one the page has. Windows monasd had
 already let go before the page asked are drawn as a grey band marked
 "missed", never as quiet sky.

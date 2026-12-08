@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../user_docs/pics/monas/monas-mark-on-dark-512.png">
-    <img src="../../user_docs/pics/monas/monas-mark-on-light-512.png" alt="Monas" width="72">
-  </picture>
+  <img src="mark.svg" alt="Monas" width="56" height="46">
 </p>
 
 <h1 align="center">The ionosphere, live</h1>

@@ -25,8 +25,8 @@ changes its address.
   not on the crystal, so it can separate devices the offset alone would not.
 
 Both come from monasd's census (`/v1/net/census`, in
-[the API reference](../../user_docs/api.md)); the terminal shows the same
-two as `CFO` and `MOD` in [the Census](../../user_docs/net-le.md).
+[the SDRTop API reference](https://github.com/musithang/sdrtop/blob/main/user_docs/api.md)); the terminal shows the same
+two as `CFO` and `MOD` in [the Census](https://github.com/musithang/sdrtop/blob/main/user_docs/net-le.md).
 
 ## Not a new idea
 
@@ -47,7 +47,7 @@ front of the viewer.
 The offsets are measured against your own receiver's crystal, which is off
 too, by some ppm of its own, and every point on the page moves by that
 same amount. So the page's x axis is **relative**, as
-[the NET trust page](../../user_docs/net-trust.md#what-an-offset-is-worth)
+[the NET trust page](https://github.com/musithang/sdrtop/blob/main/user_docs/net-trust.md#what-an-offset-is-worth)
 explains. It cannot say how far off a device is in absolute terms. It does
 not need to: "same quartz?" compares two devices heard by the same radio in
 the same session, and the radio's error cancels in the difference, as far as
@@ -165,11 +165,17 @@ the swap, it found three. It also ringed addresses heard at once twelve
 times over the fifteen minutes, nearly all among a dozen Apple addresses
 within 0.4 ppm of each other: a crowd the quartz alone does not sort out.
 
-Reproduce it:
+### Reference run
+
+From the repository root, with Python 3.12:
 
 ```sh
-python3 -I chance.py fixture.json
+python3 -I research/quartz/chance.py research/quartz/fixture.json
 ```
+
+Expect exactly 6 of 105 pairs within 2 sigma overall, including 6 of 98
+Apple pairs. The printed shares are rounded to three decimal places
+(`0.057` and `0.061`, respectively).
 
 Run it on your own recording (the README says how to make one) to get your
 room's number.

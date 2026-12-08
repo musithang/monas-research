@@ -1,0 +1,41 @@
+name: Research tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: ENF
+        working-directory: research/enf
+        run: |
+          node test/static.mjs
+          node test/engine.mjs
+          node test/server.mjs
+          python3 -B -m unittest discover
+
+      - name: Ionosphere
+        working-directory: research/ionosphere
+        run: |
+          node test/static.mjs
+          node test/scripts.mjs
+          node test/replay.mjs index.html fixture.json
+
+      - name: Quartz
+        working-directory: research/quartz
+        run: |
+          node test/static.mjs
+          node test/scripts.mjs
+          node test/replay.mjs index.html fixture.json
