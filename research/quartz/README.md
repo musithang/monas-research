@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <sub><b>For research and education only.</b> A measurement to look at and question, not a tool for tracking anyone.</sub>
+  <sub><b>Designed for research and education.</b> A measurement to look at and question, not a tool for tracking anyone.</sub>
 </p>
 
 <p align="center">

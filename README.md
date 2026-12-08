@@ -13,3 +13,8 @@
 | [The flaw in the quartz](research/quartz/README.md) | Tiny differences in the crystal oscillators of Bluetooth LE devices. | [Read](research/quartz/METHOD.md) |
 
 Originally developed in [SDRTop](https://github.com/musithang/sdrtop).
+
+## License
+
+Original code and documentation are under the [MIT License](LICENSE).
+The [Fraunhofer ISE grid data](research/enf/METHOD.md) is CC BY 4.0, and the [Natural Earth map data](research/ionosphere/METHOD.md) is in the public domain.

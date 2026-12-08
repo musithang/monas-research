@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // Copyright (C) 2026 MusiThang <viktor.laszlo92@protonmail.com>
 
 // server.py against a stand-in for Energy-Charts on a free port: it serves

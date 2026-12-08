@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Copyright (C) 2026 MusiThang <viktor.laszlo92@protonmail.com>
 
 # How often two different devices land within 2 sigma of each other: the

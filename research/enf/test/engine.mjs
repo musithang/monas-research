@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // Copyright (C) 2026 MusiThang <viktor.laszlo92@protonmail.com>
 
 // The page's measurement, run in node with no page around it: the demo is

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Copyright (C) 2026 MusiThang <viktor.laszlo92@protonmail.com>
 
 # Records what the ionosphere page reads, for MINUTES: monasd's doppler rows

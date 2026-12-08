@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // Copyright (C) 2026 MusiThang <viktor.laszlo92@protonmail.com>
 
 // The folder's own rules, checked on the files as text: nothing fetched
@@ -68,7 +68,7 @@ for (const f of walk(here)) {
   const text = fs.readFileSync(f, "utf8");
   if (text.includes(EM_DASH)) fail.push(`${rel} has an em dash`);
   if (text.includes(NOTES)) fail.push(`${rel} points into the gitignored notes`);
-  if (/\.(py|mjs|html)$/.test(f) && !text.split("\n").slice(0, 3).some(l => l.includes("SPDX-License-Identifier: GPL-3.0-or-later")))
+  if (/\.(py|mjs|html)$/.test(f) && !text.split("\n").slice(0, 3).some(l => l.includes("SPDX-License-Identifier: MIT")))
     fail.push(`${rel} has no SPDX header in its first three lines`);
 }
 

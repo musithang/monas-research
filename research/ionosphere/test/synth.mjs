@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // Copyright (C) 2026 MusiThang <viktor.laszlo92@protonmail.com>
 
 // A made-up dawn, shaped like a recording, for the tests and for looking at
