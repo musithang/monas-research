@@ -4,7 +4,7 @@
 
 <h1 align="center">Monas Research</h1>
 
-<p align="center">Hands-on experiments in radio signals, timing, and frequency.</p>
+<p align="center">Hands-on experiments in timing and frequency, from mains hum in audio recordings to radio signals.</p>
 
 | Experiment | What you measure | Method |
 | --- | --- | --- |
