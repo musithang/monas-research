@@ -57,17 +57,18 @@ when the room never existed.
 ## The film
 
 Once a recording has an answer, **Play the film** turns up under it. It is a
-single picture that moves. On the left is what the file says: its picture,
-its sound and the times written in its name and container. On the right is
-what the grid says. The hum's trace slides along the whole log, fits in
-one place, and the time it began lands in large figures. Then the recording
-plays, and every frame carries the grid's time for it. A few seconds in, the
-whole answer is on screen. The colours mean the same thing throughout: light
-for the recording, grey for the grid's log, amber for the time the grid gives.
-Every number in it is the page's own. Space pauses, the arrows skip, M turns
-on the sound, F goes full screen, Esc goes back to the page, and **Record
-1080p** saves about twenty seconds of it as a video, so nobody has to watch
-my mouse pointer.
+single picture that moves, 1080 by 1350, the shape a phone shows largest in
+a feed, and nothing on it is smaller than 30 pixels. It reads from the top.
+First comes the question, then the file's own picture with the time its name or
+container claims. Below that the hum is laid on the grid's log and slides
+along every start until it fits in one place. Last, the time it began lands
+in large figures. Then the recording plays, every frame carries the grid's
+time, and the last line says how far off the file's own time was. The
+colours mean the same thing throughout: light for the recording, grey for
+the grid's log, amber for the time the grid gives. Every number in it is the
+page's own. Space pauses, the arrows skip, M turns on the sound, F goes full
+screen, Esc goes back to the page, and X records about twenty
+seconds of it as a video, with nothing on it but the picture.
 
 ## Your own recording
 
@@ -82,7 +83,11 @@ my mouse pointer.
    the day (in UTC) and press **Fetch from Energy-Charts**. If the file's
    date can't be trusted, **the week around it** fetches three days either
    side, and the search goes through all 600,000 or so starts in a few
-   seconds. A file whose own time is close to midnight brings the day next
+   seconds. **The month around it** fetches fifteen days either side, 2.7
+   million starts in about fifteen seconds. Fetching a month takes a minute
+   or two the first time: Energy-Charts turns away requests that come too
+   fast, so the server waits and asks again, and keeps the days it has for
+   as long as it runs. A file whose own time is close to midnight brings the day next
    to it along, so a recording that crosses midnight still fits. The Freiburg log
    is good for the whole of continental Europe. Britain, Ireland, the
    Nordics and the Baltics each have a grid of their own, so they need a log

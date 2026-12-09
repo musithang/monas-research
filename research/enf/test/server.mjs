@@ -4,7 +4,7 @@
 // server.py against a stand-in for Energy-Charts on a free port: it serves
 // the page, asks for exactly one UTC day of one region, keeps a past day,
 // refuses what is not a day or a region, says plainly when Energy-Charts
-// fails or has nothing, and takes no writes. Prints PASS or FAIL.
+// fails or has nothing, asks again when told to slow down, and takes no writes. Prints PASS or FAIL.
 //
 //   node test/server.mjs        (from research/enf/)
 import http from "http";
@@ -24,13 +24,16 @@ const upstream = http.createServer((req, res) => {
   asked.push(u);
   if (u.searchParams.get("region") === "XX-Broken") { res.statusCode = 500; return res.end("down"); }
   if (u.searchParams.get("region") === "XX-Empty") return res.end(JSON.stringify({ unix_seconds: [], data: [], deprecated: false }));
+  // Too fast: the first two asks are turned away, as Energy-Charts does.
+  if (u.searchParams.get("region") === "XX-Busy" && asked.filter(a => a.searchParams.get("region") === "XX-Busy").length <= 2) { res.statusCode = 429; return res.end("slow down"); }
+  if (u.searchParams.get("region") === "XX-Never") { res.statusCode = 429; return res.end("slow down"); }
   const t0 = Date.parse(u.searchParams.get("start")) / 1000;
   res.end(JSON.stringify({ unix_seconds: [t0, t0 + 1], data: [49.99, 50.01], deprecated: false }));
 });
 const upPort = await free(), port = await free();
 await new Promise(r => upstream.listen(upPort, "127.0.0.1", r));
 const server = spawn("python3", ["-I", path.join(here, "server.py"), String(port)],
-  { env: { ...process.env, ENF_GRID_API: `http://127.0.0.1:${upPort}` }, stdio: ["ignore", "pipe", "pipe"] });
+  { env: { ...process.env, ENF_GRID_API: `http://127.0.0.1:${upPort}`, ENF_GRID_RETRY_S: "0.01" }, stdio: ["ignore", "pipe", "pipe"] });
 const get = (p, method = "GET") => new Promise((resolve, reject) => {
   const req = http.request({ host: "127.0.0.1", port, path: p, method }, res => {
     let b = ""; res.on("data", d => (b += d)); res.on("end", () => resolve({ code: res.statusCode, body: b }));
@@ -63,6 +66,10 @@ try {
   check(broken.code === 502 && /500/.test(JSON.parse(broken.body).error), `a failing Energy-Charts answered ${broken.code}`);
   const empty = await get("/grid?day=2026-11-28&region=XX-Empty");
   check(empty.code === 404 && /no frequency/.test(JSON.parse(empty.body).error), `an empty day answered ${empty.code}`);
+  const busy = await get("/grid?day=2026-11-28&region=XX-Busy");
+  check(busy.code === 200 && asked.filter(a => a.searchParams.get("region") === "XX-Busy").length === 3, `a day turned away twice for asking too fast answered ${busy.code}`);
+  const never = await get("/grid?day=2026-11-28&region=XX-Never");
+  check(never.code === 502 && /429/.test(JSON.parse(never.body).error) && asked.filter(a => a.searchParams.get("region") === "XX-Never").length === 5, `a day always turned away answered ${never.code}`);
   const post = await get("/grid?day=2026-11-29", "POST");
   check(post.code === 405, `a write answered ${post.code}`);
 } finally {

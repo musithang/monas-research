@@ -112,10 +112,9 @@
 
   #show { position: fixed; inset: 0; z-index: 10; background: var(--ejfel); display: grid; place-items: center; }
   #show[hidden] { display: none; }
-  #show canvas { display: block; max-width: 100vw; max-height: 100vh; aspect-ratio: 16 / 9; width: min(100vw, calc(100vh * 16 / 9)); }
+  #show canvas { display: block; max-width: 100vw; max-height: 100vh; aspect-ratio: 4 / 5; width: min(100vw, calc(100vh * 4 / 5)); }
   #show.idle, #show.idle * { cursor: none; }
   #show .ctl { position: absolute; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center; transition: opacity .3s; }
-  #show .ctl span { color: var(--cimke); font-size: 12px; margin-right: 8px; }
   #show .ctl .chip { background: var(--ejfel); }
   #show.idle .ctl, #show.rec .ctl { opacity: 0; pointer-events: none; }
 
@@ -158,9 +157,9 @@
       <div class="row" id="fetch-row">
         <span class="note">Or fetch the grid for</span>
         <input type="date" id="grid-day" class="chip">
-        <button class="chip on" data-days="1">that day</button><button class="chip" data-days="7">the week around it</button>
+        <button class="chip on" data-days="1">that day</button><button class="chip" data-days="7">the week around it</button><button class="chip" data-days="31">the month around it</button>
         <button class="chip" id="grid-fetch">Fetch from Energy-Charts</button>
-        <span class="note" id="grid-note">The Freiburg log, for anywhere on the continental European grid. The week is three days either side, for a file whose date can't be trusted.</span>
+        <span class="note" id="grid-note">The Freiburg log, for anywhere on the continental European grid. The week is three days either side, the month fifteen, for a file whose date can't be trusted.</span>
       </div>
       <div class="row">
         <button class="chip" id="demo">Try the demo</button>
@@ -232,9 +231,8 @@
   </div>
 </section>
 
-<div id="show" hidden><canvas id="show-canvas" width="1920" height="1080"></canvas>
-  <div class="ctl"><span>space pause · ← → skip · R again · M sound · F full screen · Esc back</span>
-    <button class="chip" id="show-rec">Record 1080p</button><button class="chip" id="show-close">Back to the page</button></div></div>
+<div id="show" hidden><canvas id="show-canvas" width="1080" height="1350"></canvas>
+  <div class="ctl"><button class="chip" id="show-close">Back to the page</button></div></div>
 
 <footer>
   <p>Your files stay in this browser: nothing is uploaded and nothing is kept. Fetching the grid sends Energy-Charts a date, through server.py, and nothing else. The demo's reference is the grid frequency Fraunhofer ISE measured in
@@ -771,17 +769,22 @@ const ENF = (() => {
     const noise = traceNoise(valid);
     result.noise = noise;
     const minimumPairs = Math.max(MIN_READINGS, Math.ceil(MIN_REFERENCE_OVERLAP * valid.length));
-    const prepared = prepare(valid), scores = new Map(), landscape = new Float32Array(last - first + 1).fill(NaN);
+    // Every start's correlation in full precision, NaN where none could be
+    // scored: a month is 2.7 million starts, too many to keep each one's
+    // whole score. The peaks are scored again, to the same numbers.
+    const prepared = prepare(valid), fits = new Float64Array(last - first + 1).fill(NaN);
     for (let start = first; start <= last; start++) {
       const c = score(start, prepared, readings, minimumPairs);
-      if (c) { scores.set(start, c); landscape[start - first] = c.correlation; }
+      if (c) fits[start - first] = c.correlation;
       if ((start - first) % 4000 === 3999) await progress((start - first) / (last - first + 1));
     }
-    result.landscape = landscape;
+    result.landscape = Float32Array.from(fits);
+    const scored = start => start >= first && start <= last && fits[start - first] === fits[start - first];
     const peaks = [];
-    for (const [t, c] of scores) {
-      const l = scores.get(t - 1), r = scores.get(t + 1);
-      if ((!l || c.correlation >= l.correlation) && (!r || c.correlation >= r.correlation)) peaks.push(c);
+    for (let i = 0; i < fits.length; i++) {
+      const v = fits[i];
+      if (!(v === v)) continue;
+      if ((!scored(first + i - 1) || v >= fits[i - 1]) && (!scored(first + i + 1) || v >= fits[i + 1])) peaks.push(score(first + i, prepared, readings, minimumPairs));
     }
     peaks.sort((a, b) => b.correlation - a.correlation);
     const ranked = peaks.slice(0, MAX_CANDIDATES).map(p => [refineStart(p, valid, readings, minimumPairs, first, last), p])
@@ -794,16 +797,22 @@ const ENF = (() => {
     const [best, wholeBest] = refined[0];
     const lead = refined.length > 1 ? best.correlation - refined[1][0].correlation : null;
     check("correlation", best.correlation.toFixed(3), `at least ${MIN_CORRELATION}`, best.correlation >= MIN_CORRELATION);
-    const edge = !scores.has(wholeBest.start - 1) || !scores.has(wholeBest.start + 1);
+    const edge = !scored(wholeBest.start - 1) || !scored(wholeBest.start + 1);
     check("inside the search", edge ? "at its edge" : "inside", "inside", !edge);
-    check("lead over the runner-up", lead === null ? "no runner-up" : lead.toFixed(3), `at least ${MIN_SCORE_GAP}`, lead === null || lead >= MIN_SCORE_GAP);
-    check("gain", best.gain.toFixed(3), `${MIN_GAIN} to ${MAX_GAIN}`, best.gain >= MIN_GAIN && best.gain <= MAX_GAIN);
     const allowed = Math.max(RESIDUAL_FLOOR_HZ, noise === null ? 0 : MAX_RESIDUAL_OVER_NOISE * noise);
+    // A runner-up close in correlation is a rival only if it, too, leaves no
+    // more than the trace's noise explains. Near a correlation of 1 a small
+    // gap can still mean several times the unexplained variance.
+    const rival = refined.length > 1 ? refined[1][0] : null;
+    const clear = lead === null || lead >= MIN_SCORE_GAP || rival.rmsHz > allowed;
+    check("lead over the runner-up", lead === null ? "no runner-up" : `${lead.toFixed(3)}, it leaves ${(rival.rmsHz * 1000).toFixed(2)} mHz`,
+      `at least ${MIN_SCORE_GAP}, or over ${(allowed * 1000).toFixed(2)} mHz`, clear);
+    check("gain", best.gain.toFixed(3), `${MIN_GAIN} to ${MAX_GAIN}`, best.gain >= MIN_GAIN && best.gain <= MAX_GAIN);
     check("residual", `${(best.rmsHz * 1000).toFixed(2)} mHz`, `at most ${(allowed * 1000).toFixed(2)} mHz`, best.rmsHz <= allowed);
     if (span < MIN_TRACE_SPAN_S) return done("insufficient_duration");
     if (best.correlation < MIN_CORRELATION) return done("weak_match");
     if (edge) return done("match_at_search_edge");
-    if (lead !== null && lead < MIN_SCORE_GAP) return done("ambiguous_match");
+    if (!clear) return done("ambiguous_match");
     if (best.gain < MIN_GAIN || best.gain > MAX_GAIN) return done("gain_mismatch");
     if (best.rmsHz > allowed) return done("large_residual");
     const sigma = startUncertainty(best, valid, readings, minimumPairs);
@@ -1041,7 +1050,7 @@ function suggestDay(unix) {
  *  the neighbouring day along, so a recording that crosses it still fits. */
 function daysToFetch(center, around) {
   const at = Date.parse(center + "T00:00:00Z") / 1000, today = day(Date.now() / 1000), out = [];
-  const half = state.days === 7 ? 3 : 0;
+  const half = (state.days - 1) / 2;
   for (let k = -half; k <= half; k++) out.push(day(at + k * 86400));
   if (half === 0 && around) {
     if (around - at < 2 * 3600) out.unshift(day(at - 86400));
@@ -1142,7 +1151,9 @@ async function search() {
     state.report = await ENF.assess(trace, state.reference, first, last, async f => {
       status(`Searching the reference: ${(f * 100).toFixed(0)}%`, true); await pause();
     });
-    status(state.report.status === "candidate" ? "Done." : "Done, without an estimate. Step 07 says why.");
+    const gap = coverageNote();
+    if (gap) $("status").innerHTML = `<span class="error">${gap}</span>`;
+    else status(state.report.status === "candidate" ? "Done." : "Done, without an estimate. Step 07 says why.");
     for (const id of ["s-search", "s-fit", "s-verdict"]) $(id).hidden = false;
     drawSearch(); drawFit(); drawVerdict();
     $("film-row").hidden = false;
@@ -1421,7 +1432,7 @@ const REASONS = {
   insufficient_duration: "Under 170 seconds of trace. A stretch that short looks too much like too many others.",
   weak_match: "Even the best start fits under 0.85.",
   match_at_search_edge: "The best start sits at the edge of the search, so a better one may lie beyond it.",
-  ambiguous_match: "Another start fits almost as well, so neither can be called the answer.",
+  ambiguous_match: "Another start fits almost as well, and within the trace's own noise, so neither can be called the answer.",
   gain_mismatch: "The trace swings at a different scale from the grid, so it may follow something else, such as a motor.",
   large_residual: "What is left after the fit is far larger than the trace's own noise.",
 };
@@ -1450,8 +1461,23 @@ function drawVerdict() {
     if (hint.began) html += `<div class="sub">The container's own times say about ${clock(hint.began)}, ${(best - hint.began >= 0 ? "+" : "") + (best - hint.began).toFixed(2)} s from it.</div>`;
     if (hint.named) html += `<div class="sub">The file name says ${clock(hint.named)}, ${(best - hint.named >= 0 ? "+" : "") + (best - hint.named).toFixed(2)} s from it.</div>`;
   }
+  const gap = coverageNote();
+  if (gap) html += `<div class="sub"><b>${gap}</b></div>`;
   v.innerHTML = html;
   $("checks").innerHTML = r.checks.map(c => `<tr class="${c.pass ? "pass" : "fail"}"><td><span class="mark"></span></td><td>${c.name}</td><td class="v">${c.value}</td><td class="l">${c.limit}</td></tr>`).join("");
+}
+
+/** Why the grid's log can't hold this recording where the file says it was
+ *  made, or null: the log stops before the file does, as today's does for a
+ *  few minutes until Energy-Charts catches up, or begins after it. */
+function coverageNote() {
+  const h = state.hint, r = state.reference;
+  if (!h || !h.best || !r || r.clock !== "utc") return null;
+  const from = r.rows[0][0], to = r.rows[r.rows.length - 1][0], end = h.finished ?? h.best + state.duration;
+  if (to < end) return `The grid's log ends at ${stamp(to, false)} UTC, before this file says it stopped, at ${stamp(end, false)}. `
+    + (Date.now() / 1000 - to < 3 * 3600 ? "Energy-Charts adds the newest minutes with a delay: fetch the grid again in a few minutes." : "Fetch the day after it too.");
+  if (from > h.best) return `The grid's log begins at ${stamp(from, false)} UTC, after this file says it started, at ${stamp(h.best, false)}. Fetch the day before it too.`;
+  return null;
 }
 
 /** The best whole-second start within NEAR_S of the file's own time, and how
@@ -1580,20 +1606,21 @@ if (new URLSearchParams(location.search).has("demo")) demo();
 <script>
 "use strict";
 // ---- The film ----
-// The whole answer as one moving picture on a 1920 by 1080 canvas, for
-// watching and for recording. On the left, what the file says: its picture,
-// its sound and its own idea of the time. On the right, what the grid says:
-// where the hum fits in the grid's log, and so when it began. The colours
+// The whole answer as one moving picture, 1080 by 1350, the shape a phone
+// shows largest in a feed, for watching and for recording. One column, read
+// from the top: the question; the file's picture and its own idea of the
+// time; the hum laid on the grid's log, sliding until it fits; and the time
+// it began, in the largest figures. Nothing on it is under 30 pixels. The colours
 // mean the same thing everywhere: phosphor is the recording, ash is the grid's
 // log, and amber is the grid's answer, the time it gives. Every number on it
 // comes from the page's state: the film draws, it never measures.
 const Show = (() => {
-  const W = 1920, H = 1080;
-  // The file's column on the left, the grid's on the right.
-  const FL = 96, FR = 856, FW = FR - FL, GL = 964, GR = 1824, GW = GR - GL;
+  const W = 1080, H = 1350;
+  // The column, the picture's box and the chart's.
+  const L = 72, R = 1008, CW = R - L, VB = { x: L, y: 136, w: CW, h: 527 }, CH = { l: L, t: 733, w: CW, h: 220 };
   // The order of things, in seconds: the trace is drawn, slid along the whole
   // log, brought back to where it fits and locked; then the recording plays.
-  const P = { trace: 0.8, sweep: 1.8, back: 4.0, lock: 4.9, settle: 5.6, play: 6.8 };
+  const P = { trace: 1.6, sweep: 2.8, back: 5.0, lock: 5.9, settle: 6.6, play: 7.8 };
   const RECORD_PLAY_S = 12;
   const root = $("show"), cv = $("show-canvas"), ctx = cv.getContext("2d");
   let d = null, T = 0, playing = true, last = 0, raf = 0, idle = 0, recorder = null, chunks = [], media = null, stopAt = Infinity;
@@ -1609,9 +1636,7 @@ const Show = (() => {
   const PHc = PH, HAc = [107, 112, 104], DIc = [169, 166, 156], VIc = [255, 181, 71];
   // Labels: lighter than the grid's ash, so small capitals still read.
   const LB = COL.lb;
-  const signed = (v, n = 2) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(n);
   const longDate = unix => new Date(unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const short = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
   function txt(s, x, y, size, color, o = {}) {
     ctx.save();
     ctx.globalAlpha *= o.alpha ?? 1;
@@ -1624,19 +1649,10 @@ const Show = (() => {
     ctx.restore();
     return w;
   }
-  const typed = (s, p) => s.slice(0, Math.round(s.length * clamp01(p)));
   function circle(x, y, r, fill, stroke, lw = 2) {
     ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 2 * Math.PI);
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
-  }
-  /** A ring that grows and fades, again and again, from time t0. */
-  function pulse(x, y, t0, color, r0 = 8, r1 = 40) {
-    if (T < t0) return;
-    for (const k of [0, 0.8]) {
-      const u = ((T - t0 + k) % 1.6) / 1.6;
-      circle(x, y, r0 + (r1 - r0) * eo(u), null, rgba(color, 0.5 * (1 - u)), 2);
-    }
   }
   function line(x0, y0, x1, y1, color, lw = 1, dash) {
     ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash);
@@ -1664,15 +1680,6 @@ const Show = (() => {
     }
     return cw * s.length;
   }
-  /** Text where *starred* words stand out in phosphor and the rest is dim. */
-  function rich(s, x, y, size, a) {
-    ctx.font = `400 ${size}px ${FONT}`;
-    let em = false, cx = x;
-    for (const [k, p] of s.split("*").entries()) {
-      if (k) em = !em;
-      if (p) cx += txt(p, cx, y, size, em ? rgba(PHc, a) : rgba(DIc, a));
-    }
-  }
   /** The room the picture stands in: a soft light, a faint graticule like an
    *  oscilloscope's, and dark corners. Drawn once. */
   let backdrop = null;
@@ -1689,17 +1696,6 @@ const Show = (() => {
     }
     return c;
   }
-  /** Pixel columns of a long series: the highest value in each, NaN for none. */
-  function columns(values, n) {
-    const out = new Float32Array(n).fill(NaN);
-    for (let c = 0; c < n; c++) {
-      const a = Math.floor(c * values.length / n), b = Math.max(a + 1, Math.floor((c + 1) * values.length / n));
-      let m = -Infinity;
-      for (let i = a; i < b && i < values.length; i++) if (values[i] > m) m = values[i];
-      if (m > -Infinity) out[c] = m;
-    }
-    return out;
-  }
 
   // ---- What the film needs, gathered once from the page's state ----
   function prep() {
@@ -1708,7 +1704,7 @@ const Show = (() => {
     g.when = (t, ms = true) => utc ? clock(t, ms) : `${t.toFixed(ms ? 3 : 0)} s`;
     g.utcTag = utc ? " UTC" : "";
     // The sound's envelope, one bar every four pixels of the column.
-    const x = state.samples[0], n = FW / 4, env = new Float32Array(n);
+    const x = state.samples[0], n = CW / 4, env = new Float32Array(n);
     for (let c = 0; c < n; c++) {
       let m = 0;
       for (let i = Math.floor(c * x.length / n), e = Math.floor((c + 1) * x.length / n); i < e; i += 7) m = Math.max(m, Math.abs(x[i]));
@@ -1732,28 +1728,28 @@ const Show = (() => {
     g.has = g.best !== null && g.best !== undefined;
     g.first = rep.first ?? g.r0; g.last = rep.last ?? g.r0;
     g.swept = !!rep.landscape && g.has;
-    if (rep.landscape) g.land = columns(rep.landscape, GW);
     g.top = rep.candidates[0];
     g.fit = g.has ? fitData(g.best) : null;
     const dev = g.trace.map(p => Math.abs(p[1] - g.traceMean)).sort((a, b) => a - b);
     g.lim = g.fit ? g.fit.lim : Math.max(10, (dev[Math.floor(dev.length * 0.98)] || 10) * 1.5);
-    g.passed = rep.checks.filter(c => c.pass).length;
-    g.near = !g.est && nearFile(rep);
-    // What the file says about itself; "at" is a start it claims, to set
-    // beside the grid's.
-    const h = state.hint || {}, said = [];
-    said.push({ k: "FILE", v: g.demo ? "the demo room, made up" : short(state.name, 30) });
-    if (g.demo) {
-      said.push({ k: "ITS OWN TIME", v: "none, on purpose" });
-      said.push({ k: "HIDDEN AT", v: `${g.when(state.demoTruth)}${g.utcTag}`, at: state.demoTruth });
-    } else {
-      if (h.named) said.push({ k: "ITS NAME SAYS", v: `${clock(h.named)} UTC`, at: utc ? h.named : undefined });
-      if (h.finished) said.push({ k: "ITS CONTAINER", v: `ended ${clock(h.finished, false)} UTC` });
-      if (h.began) said.push({ k: "SO IT BEGAN", v: `${clock(h.began)} UTC`, at: utc ? h.began : undefined });
-      if (!h.named && !h.finished) said.push({ k: "ITS OWN TIME", v: "none written down" });
+    // What the file says about its own time, and how far that is from the
+    // grid's answer, for the last line.
+    const h = state.hint || {};
+    if (g.demo) g.claim = { k: "HIDDEN AT", v: g.when(state.demoTruth, false), at: state.demoTruth, who: "The hidden time" };
+    else if (h.named) g.claim = { k: "FILE NAME SAYS", v: clock(h.named, false), at: utc ? h.named : undefined, who: "The file's name" };
+    else if (h.began) g.claim = { k: "CONTAINER SAYS", v: clock(h.began, false), at: utc ? h.began : undefined, who: "The container" };
+    else g.claim = { k: "ITS OWN TIME", v: "none" };
+    g.closing = `Every frame now carries *the grid's time.*`;
+    if (g.has && g.claim.at !== undefined) {
+      const dv = g.claim.at - g.best, a = Math.abs(dv);
+      const by = a < 10 ? `${a.toFixed(2)} s` : a < 120 ? `${a.toFixed(1)} s` : `${Math.round(a / 60)} min`;
+      g.closing = g.demo ? `The hidden time was off by *${by}.*` : `${g.claim.who} was *${by}* ${dv < 0 ? "early" : "late"}.`;
     }
-    g.said = said;
-    g.source = state.refName || "the grid's log";
+    // The log's days, for the legend before the hum is laid on it.
+    const day = u => new Date(u * 1000), d0 = day(rows[0][0]), d1 = day(rows[rows.length - 1][0] - 1);
+    const dm = x => `${x.getUTCDate()} ${MONTHS[x.getUTCMonth()]}`;
+    g.gridLong = !utc ? "the grid's log" : d0.toISOString().slice(0, 10) === d1.toISOString().slice(0, 10) ? `the power grid, ${dm(d0)}`
+      : `the power grid, ${d0.getUTCMonth() === d1.getUTCMonth() ? d0.getUTCDate() : dm(d0)} to ${dm(d1)}`;
     return g;
   }
   function refMean(s, D) {
@@ -1781,167 +1777,134 @@ const Show = (() => {
   // The answer's colour: amber when the grid gives a time, dim when it won't.
   const ans = () => d.est ? VIc : DIc;
 
-  // ---- The picture ----
-  function header() {
-    const q = `When was this ${state.video ? "video" : "recording"} made?`;
-    reveal(q, FL, 86, 44, COL.ph, 0.05, { weight: 500, step: 0.018, blur: 12 });
-    const a = seg(T, 0.2, 0.8);
-    ctx.font = `500 26px ${FONT}`;
-    const w = ctx.measureText("monas").width;
-    txt("monas", GR, 84, 26, COL.ph, { align: "right", weight: 500, alpha: a });
-    const mh = 38, mw = mh * 56 / 46;
-    if (mark.complete && mark.naturalWidth) { ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(mark, GR - w - 14 - mw, 54, mw, mh); ctx.restore(); }
-    txt("the hum as a clock", GR - w - 34 - mw, 84, 18, LB, { align: "right", spacing: 1, alpha: a });
-    const rw = eio(seg(T, 0.15, 1.1)), rg = ctx.createLinearGradient(FL, 0, GR, 0);
-    rg.addColorStop(0, rgba(PHc, 0.3)); rg.addColorStop(1, rgba(PHc, 0.04));
-    ctx.fillStyle = rg; ctx.fillRect(FL, 118, (GR - FL) * rw, 1);
-    // The seam between the two columns.
-    const sa = seg(T, 0.3, 1.0), mid = (FR + GL) / 2;
-    ctx.fillStyle = rgba(PHc, 0.07 * sa); ctx.fillRect(mid, 150, 1, 860 * eio(seg(T, 0.3, 1.3)));
+  // ---- The picture: one column, read from the top ----
+  // The question, the file's picture, the hum on the grid's log, the answer.
+  /** Words where *starred* ones stand out, wrapped to a width: lines of [word, em]. */
+  function wrap(s, size, weight, maxW) {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    const words = [];
+    s.split("*").forEach((p, k) => p.split(" ").filter(Boolean).forEach(w => words.push([w, k % 2 === 1])));
+    const lines = []; let ln = [];
+    for (const w of words) {
+      const t = [...ln, w].map(x => x[0]).join(" ");
+      if (ln.length && ctx.measureText(t).width > maxW) { lines.push(ln); ln = [w]; } else ln.push(w);
+    }
+    if (ln.length) lines.push(ln);
+    return lines;
+  }
+  function wrapped(lines, x, y, size, weight, step, base, em, t0) {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    const space = ctx.measureText(" ").width;
+    lines.forEach((ln, i) => {
+      const a = eo(seg(T, t0 + i * 0.25, t0 + i * 0.25 + 0.5));
+      let cx = x;
+      for (const [w, e] of ln) cx += txt(w, cx, y + i * step + (1 - a) * 10, size, e ? em : base, { weight, alpha: a }) + space;
+    });
+  }
+  /** A pill: a label in small capitals and a value, at x, its top at y. */
+  function pill(x, y, k, v, vColor, edge, a, o = {}) {
+    const vs = o.vs || 36, ks = 30, h = vs + 32;
+    ctx.font = `400 ${vs}px ${FONT}`; const vw = ctx.measureText(v).width;
+    ctx.font = `400 ${ks}px ${FONT}`; if ("letterSpacing" in ctx) ctx.letterSpacing = "3px";
+    const kw = ctx.measureText(k).width; if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+    const dot = o.dot ? 36 : 0, w = 24 + dot + (o.valueFirst ? vw + 20 + kw : kw + 18 + vw) + 28;
+    ctx.save(); ctx.globalAlpha *= a;
+    rounded(x, y, w, h, h / 2); ctx.fillStyle = "rgba(5,6,5,0.84)"; ctx.fill();
+    ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+    if (o.dot) { glow(VIc, 14, 0.8); circle(x + 24 + 9, y + h / 2, 9, COL.vi); glow(null); }
+    ctx.restore();
+    const by = y + h / 2 + vs * 0.36, kx = o.valueFirst ? x + 24 + dot + vw + 20 : x + 24, vx = o.valueFirst ? x + 24 + dot : x + 24 + kw + 18;
+    txt(v, vx, by, vs, vColor, { alpha: a });
+    txt(k, kx, by - (vs - ks) * 0.3, ks, LB, { spacing: 3, alpha: a });
   }
 
-  // The left column: the picture, the sound and what the file claims.
-  function fileSide(pt) {
+  function header() {
+    const q = `When was this ${state.video ? "video" : "recording"} made?`;
+    const size = Math.min(58, Math.floor(CW / (q.length * 0.6)));
+    reveal(q, L, 102, size, COL.ph, 0.05, { weight: 500, step: 0.018, blur: 14, rise: 14 });
+  }
+  function footer() {
+    const a = seg(T, 0.2, 0.8);
+    if (mark.complete && mark.naturalWidth) { ctx.save(); ctx.globalAlpha *= a; ctx.drawImage(mark, L, 1264, 49, 40); ctx.restore(); }
+    txt("monas", L + 67, 1296, 34, COL.ph, { weight: 500, alpha: a });
+    txt("github.com/musithang/monas-research", R, 1295, 30, LB, { align: "right", alpha: a });
+  }
+
+  // The file's picture, its own claim about the time, and the grid's.
+  function video(pt) {
     const a = eo(seg(T, 0.1, 0.7));
-    txt("WHAT THE FILE SAYS", FL, 172, 18, LB, { spacing: 4, alpha: a });
-    const vb = { x: FL, y: 196, w: FW, h: 428 };
     ctx.save(); ctx.globalAlpha *= a;
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
-    rounded(vb.x, vb.y, vb.w, vb.h, 10); ctx.fillStyle = "#050605"; ctx.fill(); ctx.restore();
-    ctx.save(); rounded(vb.x, vb.y, vb.w, vb.h, 10); ctx.clip();
+    rounded(VB.x, VB.y, VB.w, VB.h, 16); ctx.fillStyle = "#050605"; ctx.fill(); ctx.restore();
+    ctx.save(); rounded(VB.x, VB.y, VB.w, VB.h, 16); ctx.clip();
     if (state.video && media && media.readyState >= 2 && media.videoWidth) {
-      const k = Math.min(vb.w / media.videoWidth, vb.h / media.videoHeight), w = media.videoWidth * k, h = media.videoHeight * k;
-      ctx.drawImage(media, vb.x + (vb.w - w) / 2, vb.y + (vb.h - h) / 2, w, h);
-    } else if (!state.video) soundOnly(vb, pt, d.demo ? "A ROOM THAT NEVER EXISTED · SOUND ONLY" : "SOUND ONLY · NO PICTURE");
-    else if (!media || media.error) soundOnly(vb, pt, "THIS BROWSER CAN'T SHOW THE PICTURE");
-    ctx.restore();
-    rounded(vb.x, vb.y, vb.w, vb.h, 10); ctx.strokeStyle = rgba(PHc, 0.14); ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.restore();
-    // The grid's time for the frame on screen, set into the picture like a
-    // camera's own stamp.
-    if (d.est && d.has) {
-      const b = eo(seg(T, P.settle, P.settle + 0.6)), now = d.best + (pt ?? 0);
-      if (b > 0) {
-        const s = `${d.when(now)}${d.utcTag}`, x = vb.x + 22, y = vb.y + vb.h - 22;
-        ctx.font = `400 26px ${FONT}`;
-        const tw = ctx.measureText(s).width;
-        ctx.font = `400 13px ${FONT}`;
-        if ("letterSpacing" in ctx) ctx.letterSpacing = "2px";
-        const lw = ctx.measureText("BY THE GRID").width;
-        if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-        const w = tw + lw + 92;
-        ctx.save(); ctx.globalAlpha *= b;
-        rounded(x, y - 50, w, 50, 25); ctx.fillStyle = "rgba(5,6,5,0.78)"; ctx.fill();
-        ctx.strokeStyle = rgba(VIc, 0.35); ctx.lineWidth = 1; ctx.stroke();
-        glow(VIc, 12, 0.8); circle(x + 26, y - 25, 6, COL.vi); glow(null);
-        ctx.restore();
-        txt(s, x + 46, y - 16, 26, COL.vi, { alpha: b });
-        txt("BY THE GRID", x + 64 + tw, y - 19, 15, LB, { spacing: 2, alpha: b });
-      }
-    }
-
-    // The sound under it, played the way a player shows it.
-    const cy = 676, amp = 30, n = d.env.length, drawn = n * eio(seg(T, 0.3, 1.3)), at = pt === null ? -1 : pt / d.D * n;
-    for (let i = 0; i < drawn; i++) {
-      const v = Math.max(1.5, d.env[i] * amp);
-      ctx.fillStyle = i < at ? rgba(PHc, 0.9) : rgba(HAc, 0.75);
-      ctx.fillRect(FL + i * 4, cy - v, 2, 2 * v);
-    }
-    const head = d.est ? COL.vi : COL.ph;
+      const k = Math.min(VB.w / media.videoWidth, VB.h / media.videoHeight), w = media.videoWidth * k, h = media.videoHeight * k;
+      ctx.drawImage(media, VB.x + (VB.w - w) / 2, VB.y + (VB.h - h) / 2, w, h);
+    } else if (!state.video) soundOnly(pt, "SOUND ONLY");
+    else soundOnly(pt, "NO PICTURE");
+    // How far into the recording, along its bottom edge.
     if (pt !== null) {
-      const x = FL + pt / d.D * FW;
-      line(x, cy - amp - 12, x, cy + amp + 12, head, 2);
-      circle(x, cy - amp - 12, 4, head);
+      ctx.fillStyle = rgba(PHc, 0.18); ctx.fillRect(VB.x, VB.y + VB.h - 8, VB.w, 8);
+      ctx.fillStyle = d.est ? COL.vi : COL.ph; ctx.fillRect(VB.x, VB.y + VB.h - 8, VB.w * pt / d.D, 8);
     }
-    const la = seg(T, 0.6, 1.2), ch = state.samples.length;
-    txt(`SOUND · ${ch} CHANNEL${ch > 1 ? "S" : ""}`, FL, cy + amp + 46, 15, LB, { spacing: 3, alpha: la });
-    txt(`${mmss(pt ?? 0)} / ${mmss(d.D)}`, FR, cy + amp + 46, 17, pt === null ? LB : COL.dim, { align: "right", alpha: la });
-
-    // What the file claims about itself, and how far each claim is from the
-    // grid's answer once there is one.
-    const y0 = 800, step = 40, shown = d.est && locked();
-    d.said.forEach((r, i) => {
-      const t0 = 0.7 + i * 0.35, y = y0 + i * step;
-      txt(r.k, FL, y, 15, LB, { spacing: 3, alpha: seg(T, t0, t0 + 0.3) });
-      txt(typed(r.v, seg(T, t0 + 0.1, t0 + 0.7)), FL + 236, y, 24, COL.ph, { weight: 300 });
-      if (r.at !== undefined && shown) {
-        const t1 = P.settle + 0.15 + i * 0.15, b = eo(seg(T, t1, t1 + 0.5)), dv = r.at - d.best;
-        const s = Math.abs(dv) < 120 ? `${signed(dv, Math.abs(dv) < 10 ? 2 : 0)} s` : `${signed(dv / 60, 0)} min`;
-        txt(s, FR, y + (1 - b) * 8, 24, rgba(VIc, b), { align: "right" });
-      }
-    });
-    if (shown && d.said.some(r => r.at !== undefined)) {
-      const b = seg(T, P.settle + 0.6, P.settle + 1.1);
-      txt("on the right: the file's time minus the grid's", FR, y0 + d.said.length * step - 2, 15, LB, { align: "right", alpha: b });
+    ctx.restore();
+    rounded(VB.x, VB.y, VB.w, VB.h, 16); ctx.strokeStyle = rgba(PHc, 0.14); ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+    // What the file says about its own time, until the recording plays.
+    const c = a * seg(T, 0.6, 1.1) * (1 - seg(T, P.play, P.play + 0.5));
+    if (c > 0) pill(VB.x + 24, VB.y + 24, d.claim.k, d.claim.v, COL.ph, rgba(PHc, 0.22), c);
+    // The grid's time for the frame on screen, like a camera's own stamp.
+    if (d.est && d.has) {
+      const b = eo(seg(T, P.settle, P.settle + 0.6));
+      if (b > 0) pill(VB.x + 24, VB.y + VB.h - 30 - 76, "BY THE GRID", `${d.when(d.best + (pt ?? 0))}${d.utcTag}`, COL.vi, rgba(VIc, 0.45), b, { vs: 44, dot: true, valueFirst: true });
     }
   }
   /** No picture: the hum itself, as an oscilloscope would draw it, as loud as
    *  the sound is at the moment played. */
-  function soundOnly(vb, pt, label) {
-    const cy = vb.y + vb.h / 2, i = Math.min(d.env.length - 1, Math.floor((pt ?? 0) / d.D * d.env.length));
-    const amp = (pt === null ? 0.35 : 0.25 + 0.75 * d.env[i]) * vb.h * 0.28 * eio(seg(T, 0.3, 1.3));
-    ctx.save(); ctx.strokeStyle = rgba(PHc, 0.9); ctx.lineWidth = 2.4; ctx.lineJoin = "round"; glow(PHc, 18, 0.6);
+  function soundOnly(pt, label) {
+    const cy = VB.y + VB.h / 2, i = Math.min(d.env.length - 1, Math.floor((pt ?? 0) / d.D * d.env.length));
+    const amp = (pt === null ? 0.35 : 0.25 + 0.75 * d.env[i]) * VB.h * 0.28 * eio(seg(T, 0.3, 1.3));
+    ctx.save(); ctx.strokeStyle = rgba(PHc, 0.9); ctx.lineWidth = 3.2; ctx.lineJoin = "round"; glow(PHc, 18, 0.6);
     ctx.beginPath();
-    for (let x = 0; x <= vb.w; x += 3) {
-      const u = x / vb.w, edge = Math.sin(Math.PI * u) ** 0.6;
-      const y = cy - amp * edge * (Math.sin(x / 26 - T * 7) + 0.35 * Math.sin(2 * (x / 26 - T * 7) + 0.8));
-      x ? ctx.lineTo(vb.x + x, y) : ctx.moveTo(vb.x + x, y);
+    for (let x = 0; x <= VB.w; x += 3) {
+      const u = x / VB.w, edge = Math.sin(Math.PI * u) ** 0.6;
+      const y = cy - amp * edge * (Math.sin(x / 32 - T * 7) + 0.35 * Math.sin(2 * (x / 32 - T * 7) + 0.8));
+      x ? ctx.lineTo(VB.x + x, y) : ctx.moveTo(VB.x + x, y);
     }
     ctx.stroke(); ctx.restore();
-    line(vb.x + 24, cy, vb.x + vb.w - 24, cy, rgba(PHc, 0.08), 1);
-    txt(label, vb.x + 24, vb.y + 40, 15, LB, { spacing: 3 });
+    txt(label, VB.x + VB.w - 28, VB.y + 58, 30, LB, { spacing: 3, align: "right" });
   }
 
-  // The right column: the whole log, the place the hum fits, and the time.
-  function gridSide(pt) {
-    const a = eo(seg(T, 0.2, 0.8)), { s, scanned } = slide(), D = d.D;
-    txt("WHAT THE GRID SAYS", GL, 172, 18, LB, { spacing: 4, alpha: a });
-    txt(short(d.source, 44), GR, 172, 16, LB, { align: "right", alpha: a });
-
-    // A: the whole log, and how well the hum fits at every start in it.
-    const A = { l: GL, t: 230, w: GW, h: 70 }, span = Math.max(1, d.last + 1 - d.first);
-    const OX = u => A.l + (u - d.first) / span * A.w, OY = v => A.t + (1 - (v + 0.25) / 1.25) * A.h;
-    ctx.save(); ctx.globalAlpha *= a;
-    txt("FIT AT EVERY START", A.l, A.t - 14, 15, LB, { spacing: 2 });
-    line(A.l, A.t + A.h, A.l + A.w, A.t + A.h, COL.ra, 1);
-    if (d.land) {
-      line(A.l, OY(0.85), A.l + A.w, OY(0.85), rgba(PHc, 0.25), 1, [4, 6]);
-      txt("0.85", A.l + A.w + 8, OY(0.85) + 5, 15, LB);
-      const cols = Math.floor((scanned - d.first + 1) / span * A.w);
-      const lg = ctx.createLinearGradient(0, OY(1), 0, OY(-0.25));
-      lg.addColorStop(0, rgba(HAc, 1)); lg.addColorStop(1, rgba(HAc, 0.1));
-      ctx.fillStyle = lg;
-      for (let c = 0; c < cols && c < A.w; c++) { const v = d.land[c]; if (v === v && v > -0.25) ctx.fillRect(A.l + c, OY(v), 1, OY(-0.25) - OY(v)); }
-      const tried = Math.min(d.rep.landscape.length, Math.max(0, Math.round(scanned - d.first + 1)));
-      txt(`${tried.toLocaleString("en")} of ${d.rep.landscape.length.toLocaleString("en")} starts`, A.l + A.w, A.t - 14, 15, LB, { align: "right" });
-      const xs = d.utc ? timeStep(span, 6) : niceStep(span, 6);
-      for (let u = Math.ceil(d.first / xs) * xs; u <= d.last; u += xs)
-        txt(d.utc ? timeLabel(u, xs, span) : u.toFixed(0), OX(u), A.t + A.h + 22, 15, LB, { align: "center" });
-    } else txt("No search ran.", A.l, A.t + A.h / 2, 18, COL.dim);
+  // The hum laid on the grid's log where it sits now, each about its own mean.
+  function chart(pt) {
+    const { s } = slide(), D = d.D, pad = D * 0.07, v0 = s - pad, v1 = s + D + pad;
+    const X = u => CH.l + (u - v0) / (v1 - v0) * CH.w, Y = v => CH.t + CH.h / 2 - v / d.lim * (CH.h / 2);
+    const ga = eo(seg(T, 0.3, 1.0)), ha = seg(T, P.trace - 0.2, P.trace + 0.3);
+    const lockGlow = d.est ? seg(T, P.lock, P.lock + 0.2) * (1 - seg(T, P.lock + 0.3, P.lock + 1.4)) : 0;
+    // The legend: the grid first, the hum once it is laid on.
+    const ly = 714;
+    ctx.save(); ctx.globalAlpha *= ga;
+    line(L, ly - 10, L + 44, ly - 10, rgba(HAc, 0.75), 9); ctx.lineCap = "butt";
+    // The long label leaves before the short one and the hum's arrive.
+    txt(d.gridLong, L + 66, ly, 30, LB, { alpha: 1 - seg(T, P.trace - 0.6, P.trace - 0.3) });
+    const gw = txt("the power grid", L + 66, ly, 30, LB, { alpha: seg(T, P.trace - 0.3, P.trace) });
     ctx.restore();
-
-    // B: the hum laid on the log where it sits now, each about its own mean.
-    const B = { l: GL, t: 382, w: GW, h: 262 }, pad = D * 0.08, v0 = s - pad, v1 = s + D + pad;
-    const X = u => B.l + (u - v0) / (v1 - v0) * B.w, Y = v => B.t + B.h / 2 - v / d.lim * (B.h / 2);
-    // The window on A and its place in B, joined: B is A, magnified.
-    const xa0 = OX(s), xa1 = Math.max(xa0 + 2, OX(s + D)), lockGlow = d.est ? seg(T, P.lock, P.lock + 0.2) * (1 - seg(T, P.lock + 0.3, P.lock + 1.4)) : 0;
-    ctx.save(); ctx.globalAlpha *= a;
-    ctx.beginPath(); ctx.moveTo(xa0, A.t + A.h); ctx.lineTo(xa1, A.t + A.h); ctx.lineTo(X(s + D), B.t); ctx.lineTo(X(s), B.t); ctx.closePath();
-    const fg = ctx.createLinearGradient(0, A.t + A.h, 0, B.t); fg.addColorStop(0, rgba(PHc, 0.1 + 0.2 * lockGlow)); fg.addColorStop(1, rgba(PHc, 0.02));
-    ctx.fillStyle = fg; ctx.fill();
-    line(xa0, A.t + A.h, X(s), B.t, rgba(PHc, 0.2), 1); line(xa1, A.t + A.h, X(s + D), B.t, rgba(PHc, 0.2), 1);
-    rounded(xa0, A.t - 4, xa1 - xa0, A.h + 4, 2); ctx.fillStyle = rgba(PHc, 0.12); ctx.fill();
-    ctx.strokeStyle = rgba(PHc, 0.8); ctx.lineWidth = 1.5; ctx.stroke();
-    // B's frame and the recording's span in it.
-    ctx.fillStyle = rgba(PHc, 0.035 + 0.08 * lockGlow); ctx.fillRect(X(s), B.t, X(s + D) - X(s), B.h);
-    line(B.l, B.t, B.l + B.w, B.t, COL.ra, 1); line(B.l, B.t + B.h, B.l + B.w, B.t + B.h, COL.ra, 1);
-    line(B.l, B.t + B.h / 2, B.l + B.w, B.t + B.h / 2, rgba(HAc, 0.25), 1, [2, 6]);
-    line(X(s), B.t, X(s), B.t + B.h, rgba(PHc, 0.3), 1); line(X(s + D), B.t, X(s + D), B.t + B.h, rgba(PHc, 0.3), 1);
-    ctx.save(); ctx.beginPath(); ctx.rect(B.l, B.t, B.w, B.h); ctx.clip();
+    const hx = L + 66 + gw + 40, hl = seg(T, P.trace, P.trace + 0.4);
+    line(hx, ly - 10, hx + 44, ly - 10, rgba(PHc, hl), 3);
+    txt(`the hum in this ${state.video ? "video" : "recording"}`, hx + 66, ly, 30, COL.ph, { alpha: hl });
+    // The frame and the recording's span in it.
+    ctx.save(); ctx.globalAlpha *= ga;
+    line(CH.l, CH.t, CH.l + CH.w, CH.t, "#232623", 2); line(CH.l, CH.t + CH.h, CH.l + CH.w, CH.t + CH.h, "#232623", 2);
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha *= ha;
+    ctx.fillStyle = rgba(PHc, 0.035 + 0.1 * lockGlow + (locked() ? 0.035 : 0)); ctx.fillRect(X(s), CH.t, X(s + D) - X(s), CH.h);
+    line(X(s), CH.t, X(s), CH.t + CH.h, rgba(PHc, 0.35), 2); line(X(s + D), CH.t, X(s + D), CH.t + CH.h, rgba(PHc, 0.35), 2);
+    ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(CH.l - 12, CH.t - 40, CH.w + 24, CH.h + 80); ctx.clip();
     // The grid's log.
-    const m = refMean(s, D), ga = seg(T, P.trace - 0.3, P.trace + 0.3);
-    ctx.strokeStyle = rgba(HAc, 0.6 * ga); ctx.lineWidth = 8; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath();
-    const stepU = Math.max(1, (v1 - v0) / B.w);
+    const m = refMean(s, D);
+    ctx.strokeStyle = rgba(HAc, 0.75 * ga); ctx.lineWidth = 11; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath();
+    const stepU = Math.max(1, (v1 - v0) / CH.w);
     let on = false;
     for (let u = Math.floor(v0); u <= v1; u += stepU) {
       const v = d.rv[Math.round(u) - d.r0];
@@ -1951,7 +1914,7 @@ const Show = (() => {
     ctx.stroke();
     // The hum, drawn in from its first second.
     const upto = D * eio(seg(T, P.trace, P.sweep));
-    glow(PHc, locked() ? 14 : 8, locked() ? 0.7 : 0.4); ctx.strokeStyle = COL.ph; ctx.lineWidth = 2; ctx.beginPath();
+    glow(PHc, locked() ? 16 : 8, locked() ? 0.7 : 0.4); ctx.strokeStyle = COL.ph; ctx.lineWidth = 3.2; ctx.beginPath();
     let prev = null;
     for (const [tt, v] of d.trace) {
       if (tt > upto) break;
@@ -1960,82 +1923,68 @@ const Show = (() => {
       prev = tt;
     }
     ctx.stroke(); glow(null);
-    // The moment being played, on the log's clock.
+    // The moment being played.
     if (pt !== null) {
       const x = X(s + pt), c = d.est ? COL.vi : COL.ph;
-      line(x, B.t, x, B.t + B.h, c, 2);
+      line(x, CH.t, x, CH.t + CH.h, c, 4);
       let hit = null;
       for (const p of d.trace) { if (p[0] > pt) break; hit = p; }
-      if (hit && pt - hit[0] < 6) { ctx.save(); glow(d.est ? VIc : PHc, 14, 0.9); circle(x, Y(hit[1] - d.traceMean), 6, c); ctx.restore(); }
+      if (hit && pt - hit[0] < 6) { ctx.save(); glow(d.est ? VIc : PHc, 16, 0.9); circle(x, Y(hit[1] - d.traceMean), 10, c); ctx.restore(); }
     }
     ctx.restore();
-    // B's legend, its scale, how well it fits here, and its clock.
-    const ky = B.t + B.h + 62;
-    line(B.l, ky - 5, B.l + 30, ky - 5, rgba(HAc, 0.6), 8);
-    txt("the grid's log", B.l + 42, ky, 15, LB);
-    line(B.l + 212, ky - 5, B.l + 242, ky - 5, COL.ph, 2);
-    txt("the hum in this recording", B.l + 254, ky, 15, COL.dim);
-    txt(`each about its own mean · ±${d.lim.toFixed(0)} mHz`, B.l + B.w, ky, 15, LB, { align: "right" });
-    const fit = landAt(s);
-    if (fit !== null) txt(`fit ${fit.toFixed(3)}`, B.l + B.w - 16, B.t + 33, 22, locked() ? COL.ph : COL.dim, { align: "right", glow: locked() ? 12 : 0 });
-    const xs = niceStep(v1 - v0, 5);
-    for (let u = Math.ceil(v0 / xs) * xs; u <= v1; u += xs)
-      txt(d.utc ? clock(u, false) : u.toFixed(0), X(u), B.t + B.h + 26, 15, LB, { align: "center" });
-    ctx.restore();
-    // The place it fits, marked on A once it has clicked in.
-    if (d.has && locked() && d.land) {
-      const b = seg(T, P.lock, P.lock + 0.4), y = OY(d.top ? d.top.correlation : 1), x = OX(d.best);
-      pulse(x, y, P.lock, ans(), 6, 24);
-      ctx.save(); glow(ans(), 16, 0.8); circle(x, y, 7 * back(b), rgba(ans(), 1)); ctx.restore();
+    // Where the span begins and ends, on the grid's clock.
+    const at = u => d.utc ? clock(u, false) : `${u.toFixed(0)} s`;
+    ctx.font = `400 30px ${FONT}`;
+    for (const u of [s, s + D]) {
+      const t = at(u), w = ctx.measureText(t).width, x = Math.min(R - w / 2, Math.max(L + w / 2, X(u)));
+      txt(t, x, 993, 30, LB, { align: "center", alpha: ha });
     }
-
-    // C: the answer.
-    verdict(s);
   }
-  function verdict(s) {
-    const x = GL, a = seg(T, P.lock, P.lock + 0.4);
-    // While the search runs, the clock reads the start being tried.
-    if (!locked()) {
-      if (!d.swept || T < P.sweep) return;
-      const b = seg(T, P.sweep, P.sweep + 0.4);
-      txt("TRYING A START AT", x, 752, 18, LB, { spacing: 4, alpha: b });
-      const w = txt(d.when(s), x - 6, 856, 108, COL.dim, { weight: 300, alpha: 0.55 * b });
-      if (d.utc) txt("UTC", x + w + 14, 856, 30, LB, { alpha: b });
+
+  // The answer, in the largest figures on the picture.
+  function answer(pt) {
+    const { s, scanned } = slide(), x = L, ly = 1052, cy = 1172, sy = 1222;
+    if (T < P.sweep || (!d.swept && !locked())) {
+      const out = 1 - seg(T, P.sweep - 0.3, P.sweep);
+      ctx.save(); ctx.globalAlpha *= out;
+      txt(`EVERY SOCKET HUMS AT ${d.nominal} Hz`, x, ly, 32, LB, { spacing: 5, alpha: seg(T, 0.4, 0.9) });
+      wrapped(wrap(`Never exactly. This hum wanders *the way the grid did.*`, 48, 400, CW), x, 1118, 48, 400, 60, COL.ph, COL.vi, 0.7);
+      ctx.restore();
       return;
     }
-    if (d.est) {
-      txt("THE GRID SAYS IT BEGAN AT", x, 752, 18, LB, { spacing: 4, alpha: a });
-      const flash = 1 - seg(T, P.lock, P.lock + 0.9);
-      const w = txt(d.when(d.best), x - 6, 856, 108, COL.vi, { weight: 300, glow: 20 + 40 * flash, gc: VIc });
-      if (d.utc) txt("UTC", x + w + 14, 856, 30, COL.dim);
-      const sigma = d.est.sigma === null ? "wider than ±5 s" : `± ${d.est.sigma < 0.1 ? d.est.sigma.toFixed(3) : d.est.sigma.toFixed(2)} s`;
-      const sub = [d.utc ? longDate(d.best) : null, sigma, `fit ${d.est.correlation.toFixed(3)}`, `all ${d.rep.checks.length} checks passed`].filter(Boolean).join("  ·  ");
-      txt(sub, x, 910, 20, COL.dim, { alpha: seg(T, P.settle, P.settle + 0.5) });
-    } else {
-      txt("NO VERDICT", x, 752, 18, COL.ph, { spacing: 4, alpha: a });
-      ctx.font = `300 32px ${FONT}`;
-      const words = reasonText(d.rep.reason).split(" "), lines = [];
-      let ln = "";
-      for (const wd of words) { const t = ln ? ln + " " + wd : wd; if (ctx.measureText(t).width > GW && ln) { lines.push(ln); ln = wd; } else ln = t; }
-      if (ln) lines.push(ln);
-      lines.slice(0, 3).forEach((l, i) => txt(l, x, 806 + i * 44, 32, COL.ph, { weight: 300, alpha: seg(T, P.lock + 0.1 + i * 0.1, P.lock + 0.5 + i * 0.1) }));
-      const b = seg(T, P.settle, P.settle + 0.5), y = 806 + lines.slice(0, 3).length * 44 + 20;
-      if (d.top) txt(`Its best guess, ${d.utc ? stamp(d.top.start, false) : d.when(d.top.start, false)}${d.utcTag} at fit ${d.top.correlation.toFixed(3)}, passed ${d.passed} of ${d.rep.checks.length} checks.`, x, y, 18, COL.dim, { alpha: b });
-      if (d.near) txt(`Near the file's own time it fits best at ${clock(d.near.start, false)} UTC, ${signed(d.near.start - state.hint.best, 0)} s from the file.`, x, y + 32, 18, COL.dim, { alpha: b });
+    const big = (v, color, alpha, o = {}) => {
+      const w = txt(v, x - 6, cy, 112, color, { weight: 300, alpha, glow: o.glow, gc: VIc });
+      if (d.utc) txt("UTC", x + w + 10, cy, 36, LB, { alpha });
+    };
+    if (!locked()) {
+      const b = seg(T, P.sweep, P.sweep + 0.4), N = d.rep.landscape.length;
+      const tried = Math.min(N, Math.max(1, Math.round(scanned - d.first + 1))), f = landAt(s);
+      txt("TRYING A START AT", x, ly, 32, LB, { spacing: 5, alpha: b });
+      big(d.when(s), "#8A8E86", b);
+      txt(`${f === null ? "" : `fit ${f.toFixed(3)} · `}${tried.toLocaleString("en")} of ${N.toLocaleString("en")} starts`, x, sy, 34, COL.dim, { alpha: b });
+      return;
     }
-  }
-  // One line under everything saying what is happening, and why it matters.
-  function captionLine() {
-    const kind = state.video ? "video" : "recording";
-    let s, at;
-    if (T < P.sweep) { s = `Every socket hums at about ${d.nominal} Hz, never exactly. *The hum in this ${kind} wanders the way the grid did.*`; at = 0.9; }
-    else if (T < P.lock && d.swept) { s = `Slide it along the grid's log, *${d.rep.landscape.length.toLocaleString("en")} possible starts,* and see how well it fits at each.`; at = P.sweep; }
-    else if (!d.est) { s = `The grid *can't be sure of one start,* so it gives no time.`; at = P.lock; }
-    else if (T < P.play) { s = `It fits at one start only, *so that is when the sound began.*`; at = P.lock; }
-    else { s = `Every moment of the ${kind} now has a time: *the grid's clock, read from the hum.*`; at = P.play; }
-    const b = eo(seg(T, at, at + 0.5));
-    ctx.fillStyle = rgba(PHc, 0.7 * b); ctx.fillRect(FL, 1004, 3, 34);
-    rich(s, FL + 22, 1030 + (1 - b) * 8, 24, b);
+    const a = seg(T, P.lock, P.lock + 0.4);
+    if (d.est) {
+      txt("THE GRID SAYS IT BEGAN AT", x, ly, 32, LB, { spacing: 5, alpha: a });
+      big(d.when(d.best), COL.vi, 1, { glow: 28 + 40 * (1 - seg(T, P.lock, P.lock + 0.9)) });
+      const sigma = d.est.sigma === null ? "wider than ±5 s" : `± ${d.est.sigma < 0.1 ? d.est.sigma.toFixed(3) : d.est.sigma.toFixed(2)} s`;
+      const facts = [d.utc ? longDate(d.best) : null, sigma, `fit ${d.est.correlation.toFixed(3)}`].filter(Boolean).join(" · ");
+      // The facts leave before the closing line comes, never over it.
+      const p = seg(T, P.play + 0.3, P.play + 0.8);
+      txt(facts, x, sy, 34, COL.dim, { alpha: seg(T, P.settle, P.settle + 0.5) * (1 - seg(T, P.play, P.play + 0.3)) });
+      if (p > 0) {
+        ctx.save(); ctx.globalAlpha *= p;
+        wrapped(wrap(d.closing, 34, 400, CW), x, sy, 34, 400, 42, COL.dim, COL.vi, P.play + 0.3);
+        ctx.restore();
+      }
+    } else {
+      txt("NO VERDICT", x, ly, 32, COL.ph, { spacing: 5, alpha: a });
+      const lines = wrap(reasonText(d.rep.reason), 40, 300, CW).slice(0, 3);
+      wrapped(lines, x, 1112, 40, 300, 50, COL.ph, COL.ph, P.lock + 0.1);
+      if (d.top && lines.length < 3)
+        txt(`Best guess ${d.utc ? clock(d.top.start, false) : d.when(d.top.start, false)}${d.utcTag}, fit ${d.top.correlation.toFixed(3)}`, x, 1112 + lines.length * 50 + 10, 30, COL.dim, { alpha: seg(T, P.settle, P.settle + 0.5) });
+    }
   }
 
   function draw() {
@@ -2045,7 +1994,7 @@ const Show = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(backdrop, 0, 0);
     const pt = playTime();
-    header(); fileSide(pt); gridSide(pt); captionLine();
+    header(); video(pt); chart(pt); answer(pt); footer();
     sync(pt);
     if (recorder && T > stopAt) stopRecording();
     raf = requestAnimationFrame(draw);
@@ -2072,7 +2021,8 @@ const Show = (() => {
     }
     root.hidden = false; document.documentElement.style.overflow = "hidden"; T = 0; playing = true; last = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
-    wake();
+    // The buttons stay out of the picture until the mouse moves.
+    clearTimeout(idle); root.classList.add("idle");
   }
   function close() {
     if (recorder) stopRecording();
@@ -2098,10 +2048,10 @@ const Show = (() => {
       a.href = URL.createObjectURL(new Blob(chunks, { type: type.split(";")[0] }));
       a.download = (state.name || "enf").replace(/\.\w+$/, "") + `-film.${ext}`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      root.classList.remove("rec"); $("show-rec").textContent = "Record 1080p";
+      root.classList.remove("rec");
     };
     T = 0; playing = true; stopAt = P.play + Math.min(d.D, RECORD_PLAY_S);
-    root.classList.add("rec"); $("show-rec").textContent = "Recording";
+    root.classList.add("rec");
     recorder.start(250);
   }
   function stopRecording() { const r = recorder; recorder = null; if (r && r.state !== "inactive") r.stop(); }
@@ -2113,7 +2063,6 @@ const Show = (() => {
   root.addEventListener("mousemove", wake);
   cv.addEventListener("click", () => { playing = !playing; wake(); });
   $("show-close").addEventListener("click", close);
-  $("show-rec").addEventListener("click", record);
   addEventListener("keydown", e => {
     if (root.hidden) return;
     const k = e.key;
@@ -2121,11 +2070,11 @@ const Show = (() => {
     else if (k === "ArrowRight") jump(1);
     else if (k === "ArrowLeft") jump(-1);
     else if (k === "r" || k === "R") { T = 0; playing = true; }
+    else if (k === "x" || k === "X") record();
     else if (k === "m" || k === "M") { if (media) media.muted = !media.muted; }
     else if (k === "f" || k === "F") document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen().catch(() => {});
     else if (k === "Escape" && !document.fullscreenElement) close();
     else return;
-    wake();
   });
   return { open, close };
 })();

@@ -7,7 +7,7 @@
 # recording leaves the browser, and nothing else is fetched.
 #
 #   python3 -I server.py [PORT]
-import argparse, datetime, http.server, json, os, re, signal, sys, threading
+import argparse, datetime, http.server, json, os, re, signal, sys, threading, time
 import urllib.error, urllib.parse, urllib.request
 
 # Where Energy-Charts answers. Only the tests move it.
@@ -16,6 +16,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # A region is a country code and perhaps a place: DE-Freiburg.
 REGION = re.compile(r"^[A-Za-z]{2}(-[A-Za-z]{2,30})?$")
 FIRST_DAY = datetime.date(2010, 1, 1)
+# Energy-Charts turns away requests that come too fast, with 429. A week or a
+# month is that many days asked one after another, so a refused day waits and
+# asks again: as long as it is told to, or 2, 4, 8 and 16 seconds. Only the
+# tests shorten the wait.
+RETRY_S = float(os.environ.get("ENF_GRID_RETRY_S", "2"))
+RETRIES = 4
 
 
 def say(*lines):
@@ -40,13 +46,20 @@ class Days:
         query = urllib.parse.urlencode({"region": region, "start": start.strftime("%Y-%m-%dT%H:%MZ"),
                                         "end": end.strftime("%Y-%m-%dT%H:%MZ")})
         request = urllib.request.Request(f"{UPSTREAM}/frequency?{query}", headers={"User-Agent": "monas-enf-research"})
-        try:
-            with urllib.request.urlopen(request, timeout=60) as r:
-                body = r.read()
-        except urllib.error.HTTPError as e:
-            return 502, json.dumps({"error": f"Energy-Charts answered {e.code} for {region} on {day}"}).encode()
-        except OSError as e:
-            return 502, json.dumps({"error": f"Energy-Charts could not be reached: {e}"}).encode()
+        for attempt in range(RETRIES + 1):
+            try:
+                with urllib.request.urlopen(request, timeout=60) as r:
+                    body = r.read()
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 429 or attempt == RETRIES:
+                    return 502, json.dumps({"error": f"Energy-Charts answered {e.code} for {region} on {day}"}).encode()
+                told = e.headers.get("Retry-After", "")
+                wait = min(60.0, float(told)) if told.isdigit() else RETRY_S * 2 ** attempt
+                say(f"  Energy-Charts asks us to slow down; asking again for {day} in {wait:g} s.")
+                time.sleep(wait)
+            except OSError as e:
+                return 502, json.dumps({"error": f"Energy-Charts could not be reached: {e}"}).encode()
         try:
             data = json.loads(body)
             if not data.get("unix_seconds"):

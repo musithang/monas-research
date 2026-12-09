@@ -369,13 +369,17 @@ def assess(trace, reference, first_start, last_start, time_base):
         return {**result, "reason": "weak_match"}
     if whole_best.start_s - 1 not in scores or whole_best.start_s + 1 not in scores:
         return {**result, "reason": "match_at_search_edge"}
-    if len(peaks) > 1 and best.correlation - peaks[1].correlation < MIN_SCORE_GAP:
-        return {**result, "reason": "ambiguous_match"}
-    if not MIN_GAIN <= best.gain <= MAX_GAIN:
-        return {**result, "reason": "gain_mismatch"}
     allowed = RESIDUAL_FLOOR_HZ
     if noise is not None:
         allowed = max(allowed, MAX_RESIDUAL_OVER_NOISE * noise)
+    # A runner-up close in correlation is a rival only if it, too, leaves no
+    # more than the trace's noise explains. Near a correlation of 1 a small
+    # gap can still mean several times the unexplained variance.
+    if len(peaks) > 1 and best.correlation - peaks[1].correlation < MIN_SCORE_GAP \
+            and peaks[1].centered_rms_hz <= allowed:
+        return {**result, "reason": "ambiguous_match"}
+    if not MIN_GAIN <= best.gain <= MAX_GAIN:
+        return {**result, "reason": "gain_mismatch"}
     if best.centered_rms_hz > allowed:
         return {**result, "reason": "large_residual"}
     sigma = start_uncertainty(best, valid, grid, minimum_pairs)

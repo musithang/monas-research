@@ -63,6 +63,28 @@ class MatchTest(unittest.TestCase):
             {self.start, self.start + shift},
         )
 
+    def test_a_close_runner_up_that_leaves_more_than_noise_is_no_rival(self):
+        # A grid that wanders slowly, as a real one does, and repeats later
+        # with noise on it: that echo correlates within 0.05 of the true start
+        # but leaves more than the trace's own noise can explain, so the true
+        # start still stands alone.
+        draw, value, wander = random.Random(7), 0.0, []
+        for _ in range(780):
+            value = 0.98 * value + draw.gauss(0, 0.004)
+            wander.append(value)
+        shift = 950
+        ref = [(t, 50 + wander[t - 1]) for t in range(1, 781)]
+        ref += [(t + shift, hz + draw.gauss(0, 0.008)) for t, hz in ref]
+        readings = reference_readings(ref)
+        trace = [(t + 0.25, reference_at(235 + t + 0.25, readings) + draw.gauss(0, 0.0005)) for t in range(5, 195, 2)]
+        result = assess(trace, ref, 1, 1500, "relative")
+        best, runner_up = result["candidates"][:2]
+        self.assertAlmostEqual(runner_up["start_elapsed_s"], 235 + shift, delta=1)
+        self.assertLess(best["correlation"] - runner_up["correlation"], 0.05)
+        self.assertGreater(runner_up["centered_rms_hz"], 0.0025)
+        self.assertEqual(result["status"], "candidate", result["reason"])
+        self.assertAlmostEqual(result["estimate"]["start_elapsed_s"], 235, delta=0.1)
+
     def test_two_distinct_peaks_ten_seconds_apart_remain_ambiguous(self):
         shape = [0, .008, .016, .012, .006, .001, -.008, -.014, -.012, -.007]
         reference = [(t, 50 + shape[t % len(shape)]) for t in range(500)]
