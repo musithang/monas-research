@@ -9,146 +9,108 @@
   <sub>Anything recorded near a socket carries the grid's frequency, and the grid never sits still.</sub>
 </p>
 
-## What you are looking at
+## The idea
 
-The grid in continental Europe runs at 50 Hz. Except it doesn't, quite.
-Every second somebody switches a kettle on and a power station somewhere
-leans into it a moment later, so the frequency wanders by a few hundredths
-of a hertz all day long. It wanders the same way in Lisbon as it does in
-Warsaw, and Fraunhofer ISE in Freiburg writes it down once a second.
+The European grid runs at 50 Hz, but never exactly. The frequency wanders by
+a few hundredths of a hertz all day, the same way everywhere on the
+continent, and Fraunhofer ISE in Freiburg logs it once a second.
 
-A microphone in the same room as anything plugged in hears that wander as a
-hum at 50 Hz, 100 Hz, 150 Hz and so on up. Take a few minutes of that hum,
-slide it along the grid's log until the two wiggle together, and you know
-when the recording was made. Forensic labs have done this for years to
-check whether a recording is what it claims to be. I wanted to see how far
-a phone, a browser and an evening get you.
-
-The page does the whole thing in front of you. You see the spectrum with
-the places the grid can be, a strip for every harmonic on every channel
-with a dot wherever it found a line, the trace those dots make together,
-how well it fits at every second of the day, and the fit itself. At the end
-it gives a time, or tells you which of its rules the recording failed and
-gives none. Your files never leave the browser.
+A microphone near anything plugged in hears that wander as a hum. Slide the
+hum along the grid's log until the two move together, and you know when the
+recording was made. Forensic labs use this to check whether a recording is
+what it claims to be. This page does it in a browser, step by step and in
+front of you. Your files never leave your computer.
 
 ## Start it
 
-You need Python 3 and a copy of this repository:
+You need Python 3:
 
 ```sh
 cd research/enf
 python3 -I server.py
 ```
 
-and then <http://127.0.0.1:7380/>, which it also prints. The server is
-there so you don't have to download the grid's log by hand: when the page
-wants a day, the server asks Energy-Charts for that day and that's all it
-sends them. Double-clicking `index.html` works too, you just have to bring
-the log yourself.
+Then open <http://127.0.0.1:7380/>. The server fetches the grid's log from
+Energy-Charts for the days you ask for, and sends them nothing else. You can
+also open `index.html` directly, but then you have to bring the log yourself.
 
 ## Try the demo
 
-Press **Try the demo**, or open <http://127.0.0.1:7380/?demo>. It invents
-five minutes of a room humming at 100 and 200 Hz next to a motor that runs a
-bit slow, hides it somewhere in a real hour of the Freiburg log, and goes
-looking. It lands 0.07 s from where it was hidden. Admittedly that is easy
-when the room never existed.
-
-## The film
-
-Once a recording has an answer, **Play the film** turns up under it. It is a
-single picture that moves, 1080 by 1350, the shape a phone shows largest in
-a feed, and nothing on it is smaller than 30 pixels. It reads from the top.
-First comes the question, then the file's own picture with the time its name or
-container claims. Below that the hum is laid on the grid's log and slides
-along every start until it fits in one place. Last, the time it began lands
-in large figures. Then the recording plays, every frame carries the grid's
-time, and the last line says how far off the file's own time was. The
-colours mean the same thing throughout: light for the recording, grey for
-the grid's log, amber for the time the grid gives. Every number in it is the
-page's own. Space pauses, the arrows skip, M turns on the sound, F goes full
-screen, Esc goes back to the page, and X records about twenty
-seconds of it as a video, with nothing on it but the picture.
+Press **Try the demo**, or open <http://127.0.0.1:7380/?demo>. It makes up
+five minutes of a humming room, hides it in a real hour of the Freiburg log,
+and finds it again, 0.07 s from where it was hidden.
 
 ## Your own recording
 
-1. **Record five to ten minutes** next to something that hums: a phone
-   charger, an old transformer, a fluorescent tube, a cheap LED lamp. A
-   phone video is fine, the page only listens to it. Leave the fridge out
-   of it. Mine turned out to be a very good motor and a very bad clock: a
-   motor turns a few percent slower than the mains, so its hum lands just
-   outside where the grid can be, and the page rightly ignores it.
-2. **Drop it on the page.** If the file name or the video's container has a
-   date in it, the page fetches that day of the log by itself. If not, pick
-   the day (in UTC) and press **Fetch from Energy-Charts**. If the file's
-   date can't be trusted, **the week around it** fetches three days either
-   side, and the search goes through all 600,000 or so starts in a few
-   seconds. **The month around it** fetches fifteen days either side, 2.7
-   million starts in about fifteen seconds. Fetching a month takes a minute
-   or two the first time: Energy-Charts turns away requests that come too
-   fast, so the server waits and asks again, and keeps the days it has for
-   as long as it runs. A file whose own time is close to midnight brings the day next
-   to it along, so a recording that crosses midnight still fits. The Freiburg log
-   is good for the whole of continental Europe. Britain, Ireland, the
-   Nordics and the Baltics each have a grid of their own, so they need a log
-   of their own, dropped on the page as JSON or as a CSV of
-   `unix_s,frequency_hz`.
-3. **Read the verdict.** The page puts the file's own idea of the time next
-   to the grid's, and **near the file's own time** limits the search to two
-   minutes either side of it. If you opened the page without the server,
-   this gets you a day of the log:
+1. **Record five to ten minutes** near something that hums: a charger, a
+   transformer, a fluorescent tube, a cheap LED lamp. A phone video is fine.
+   Avoid motors, such as a fridge: they hum slightly off the grid's
+   frequency, and the page ignores that.
+2. **Drop the file on the page.** If its name or container holds a date, the
+   page fetches that day of the log itself. If not, pick the day (UTC) and
+   press **Fetch from Energy-Charts**.
+3. **Choose how wide to search**, if you don't trust the file's date:
 
-   ```sh
-   curl -fsSL 'https://api.energy-charts.info/frequency?region=DE-Freiburg&start=2026-11-29T00%3A00Z&end=2026-11-30T00%3A00Z' \
-     -o grid.json
-   ```
+   | Option | Searches | Takes |
+   |---|---|---|
+   | that day | one day | a second |
+   | the week around it | 3 days either side | a few seconds |
+   | the month around it | 15 days either side | about 15 s, and a minute or two to fetch the first time |
 
-Short clips need patience, or rather, longer clips. Two minutes of grid
-looks a lot like plenty of other two minutes in a day, so under 170 seconds
-of trace the page shows you its best guess and keeps the verdict to itself.
-My own two-minute video of an LED lamp is the cautionary tale: the right
-start came first or second out of the whole day, depending on nothing more
-than where the four-second windows happened to fall. That phone also names
-its videos three or four seconds before the first frame it actually keeps,
-so don't trust the file name either.
+   **near the file's own time** narrows the search to two minutes either side
+   of what the file claims.
+4. **Read the answer.** You get the start time, its ± and the fit, next to the
+   file's own time. If the recording fails one of the checks, the page says
+   which one and gives no time.
 
-## What it can't tell you
+## Good to know
 
-The time it gives is when the sound starts, on the clock of the log. Whether
-the camera started at the same moment, and exactly which instant
-Fraunhofer ISE means by each second, are questions for another day, and the
-± on the page doesn't cover them. It only knows how noisy your trace was.
+- **Length matters.** Under 170 seconds of usable hum the page shows only its
+  best guess: a short stretch of grid looks like too many others.
+- **The time is when the sound starts**, on the log's clock. The ± covers the
+  noise in your recording, not the camera's own delay.
+- **File names lie.** The test phone names its videos seconds before the
+  first frame it keeps.
+- **One grid at a time.** The Freiburg log covers continental Europe.
+  Britain, Ireland, the Nordics and the Baltics have grids of their own, so
+  drop their log on the page as JSON or as a CSV of `unix_s,frequency_hz`.
+  The page can tell 50 Hz from 60 Hz, but not one 50 Hz grid from another.
 
-It only listens. A camera with a rolling shutter sees a mains-driven light
-flicker as stripes across the frame, and `optical.py` can read those on the
-command line, as long as the scene holds still and the light really
-flickers with the mains. The LED in my video flickers to its own clock, so
-it was no help at all.
+## The film
 
-And it can't tell grids apart beyond 50 versus 60 Hz. Give it a recording
-from London and a log from Freiburg and it will happily look for a match
-that can't be there, because both hum at 50 Hz and only one of them is
-yours.
+Once there is an answer, **Play the film** shows the whole story in one
+moving picture, sized for a phone feed (1080×1350). First the question,
+then the video. Then the hum slides along the grid's log until it fits, and
+the start time appears in large amber figures. Last, the video plays with
+the grid's time on every frame.
+
+| Key | |
+|---|---|
+| Space | pause |
+| ← → | skip |
+| R | start again |
+| M | sound on or off |
+| F | full screen |
+| X | record about 20 seconds as a video |
+| Esc | back to the page |
 
 ## On the command line
 
-Under the page are three tools. `enf_trace`, in the `monas` crate, turns a WAV
-into a trace, `match.py` looks for that trace in a log, and `optical.py`
-gets one from video instead. The page's search is a straight port of
-`match.py`, and a test keeps the two giving the same answers. How it all
-works, what I measured along the way and what broke is in
+`enf_trace` (in the `monas` crate) turns a WAV into a trace, `match.py` finds
+the trace in a log, and `optical.py` reads one from a flickering light on
+video. The page's search is a port of `match.py`, and a test keeps them in
+step. How it works, the rules and the measurements are in
 [METHOD.md](METHOD.md).
 
 ## In this folder
 
 | File | |
 |---|---|
-| `index.html`, `server.py` | The page, and the little server that serves it and fetches the log |
-| `METHOD.md` | How the numbers are made, what the rules are based on, and the command-line recipe |
-| `match.py`, `optical.py` | Find a trace in a log; get a trace from a flickering light on video |
-| `fixtures.py`, `video_fixture.py` | Make test recordings with a known start from a downloaded log |
-| `test/` | `node test/static.mjs`, `node test/engine.mjs` and `node test/server.mjs`: PASS or FAIL. `python3 -B -m unittest discover -s research/enf` from the repository root runs the Python tests |
+| `index.html`, `server.py` | The page, and the server that serves it and fetches the log |
+| `METHOD.md` | How it works, why the rules are what they are, the command-line recipe |
+| `match.py`, `optical.py` | Find a trace in a log; get a trace from video flicker |
+| `fixtures.py`, `video_fixture.py` | Make test recordings with a known start |
+| `test/` | `node test/static.mjs`, `node test/engine.mjs`, `node test/server.mjs`; Python tests: `python3 -B -m unittest discover -s research/enf` from the repository root |
 
-The demo's hour of grid is what Fraunhofer ISE measured in Freiburg on
-9 November 2026 from 19:00 to 20:00 UTC, from Energy-Charts.info, under
-CC BY 4.0.
+The demo's hour of grid was measured by Fraunhofer ISE in Freiburg on
+9 November 2026, 19:00–20:00 UTC, from Energy-Charts.info, under CC BY 4.0.
