@@ -56,14 +56,18 @@ when the room never existed.
 
 ## The film
 
-Once a recording has an answer, **Play the film** turns up under it and
-plays the whole thing back in under a minute: the question first, then what
-the file claims, the hum in the spectrum, the line followed four seconds at a
-time, the trace, the search sliding it along the whole day, the fit, and the
-verdict with the file's own times set beside it. Every number in it is the
-page's own, it just takes them one at a time. Space pauses, the arrows skip
-scenes, F goes full screen, Esc goes back to the page, and **Record 1080p**
-saves the film itself as a video, so nobody has to watch my mouse pointer.
+Once a recording has an answer, **Play the film** turns up under it. It is a
+single picture that moves. On the left is what the file says: its picture,
+its sound and the times written in its name and container. On the right is
+what the grid says. The hum's trace slides along the whole log, fits in
+one place, and the time it began lands in large figures. Then the recording
+plays, and every frame carries the grid's time for it. A few seconds in, the
+whole answer is on screen. The colours mean the same thing throughout: light
+for the recording, grey for the grid's log, amber for the time the grid gives.
+Every number in it is the page's own. Space pauses, the arrows skip, M turns
+on the sound, F goes full screen, Esc goes back to the page, and **Record
+1080p** saves about twenty seconds of it as a video, so nobody has to watch
+my mouse pointer.
 
 ## Your own recording
 
