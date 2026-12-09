@@ -79,7 +79,11 @@ my mouse pointer.
    outside where the grid can be, and the page rightly ignores it.
 2. **Drop it on the page.** If the file name or the video's container has a
    date in it, the page fetches that day of the log by itself. If not, pick
-   the day (in UTC) and press **Fetch from Energy-Charts**. The Freiburg log
+   the day (in UTC) and press **Fetch from Energy-Charts**. If the file's
+   date can't be trusted, **the week around it** fetches three days either
+   side, and the search goes through all 600,000 or so starts in a few
+   seconds. A file whose own time is close to midnight brings the day next
+   to it along, so a recording that crosses midnight still fits. The Freiburg log
    is good for the whole of continental Europe. Britain, Ireland, the
    Nordics and the Baltics each have a grid of their own, so they need a log
    of their own, dropped on the page as JSON or as a CSV of

@@ -8,7 +8,7 @@
 <title>Monas · The hum as a clock</title>
 <link rel="icon" href="favicon.svg">
 <style>
-  :root { --ejfel: #0B0C0B; --foszfor: #E6E2D6; --vivo: #FFB547; --hamu: #6B7068; --racs: #232623; --dim: #A9A69C; --panel: #0E100E; }
+  :root { --ejfel: #0B0C0B; --foszfor: #E6E2D6; --vivo: #FFB547; --hamu: #6B7068; --cimke: #959990; --racs: #232623; --dim: #A9A69C; --panel: #0E100E; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { background: var(--ejfel); color: var(--foszfor); }
   body { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 15px; line-height: 1.6; min-height: 100vh; }
@@ -27,7 +27,7 @@
   section { border-top: 1px solid var(--racs); padding: 36px 0 44px; }
   section[hidden] { display: none; }
   .step { display: grid; grid-template-columns: 220px 1fr; gap: 32px; }
-  .label .n { font-size: 13px; letter-spacing: 0.18em; color: var(--hamu); }
+  .label .n { font-size: 13px; letter-spacing: 0.18em; color: var(--cimke); }
   .label h2 { font-weight: 500; font-size: 22px; line-height: 1.25; margin-top: 6px; }
   .label p { color: var(--dim); font-size: 13.5px; margin-top: 12px; line-height: 1.6; }
   .body { min-width: 0; }
@@ -36,7 +36,7 @@
   .drop { position: relative; border: 1px dashed var(--hamu); border-radius: 6px; padding: 26px 26px 24px; cursor: pointer; transition: border-color .15s, background .15s; }
   .drop:hover, .drop.over { border-color: var(--foszfor); background: #111311; }
   .drop.done { border-style: solid; border-color: var(--racs); }
-  .drop .k { font-size: 12px; letter-spacing: 0.16em; color: var(--hamu); }
+  .drop .k { font-size: 12px; letter-spacing: 0.16em; color: var(--cimke); }
   .drop .v { font-size: 18px; margin-top: 8px; overflow-wrap: anywhere; }
   .drop .s { color: var(--dim); font-size: 13px; margin-top: 8px; }
   .drop input { display: none; }
@@ -45,7 +45,7 @@
           border: 1px solid var(--racs); border-radius: 4px; padding: 6px 12px; white-space: nowrap; }
   .chip:hover { color: var(--foszfor); border-color: var(--hamu); }
   .chip.on { color: var(--foszfor); border-color: var(--foszfor); }
-  .chip:disabled { opacity: 0.4; cursor: default; }
+  .chip:disabled { opacity: 0.55; cursor: default; }
   .note { color: var(--dim); font-size: 13.5px; }
   input[type=date].chip { color: var(--foszfor); color-scheme: dark; padding: 5px 10px; }
   .status { color: var(--dim); font-size: 13.5px; min-height: 1.6em; margin-top: 14px; }
@@ -60,7 +60,7 @@
   .player video { max-height: 440px; object-fit: contain; }
   .player audio { background: transparent; border: none; }
   dl.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: 13.5px; }
-  dl.facts dt { color: var(--hamu); }
+  dl.facts dt { color: var(--cimke); }
   dl.facts dd { color: var(--foszfor); }
   dl.facts dd small { color: var(--dim); }
 
@@ -69,8 +69,8 @@
   .chart canvas.over { position: absolute; inset: 0; pointer-events: none; }
   .caption { color: var(--dim); font-size: 12.5px; margin-top: 10px; min-height: 1.5em; }
   ol.cands { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 28px; margin-bottom: 10px; font-size: 13px; color: var(--foszfor); }
-  ol.cands li b { display: inline-block; width: 1.4em; color: var(--hamu); }
-  ol.cands li span { color: var(--hamu); margin-left: 10px; }
+  ol.cands li b { display: inline-block; width: 1.4em; color: var(--cimke); }
+  ol.cands li span { color: var(--cimke); margin-left: 10px; }
 
   .strips { display: grid; gap: 18px 22px; }
   .strip { cursor: pointer; border: 1px solid transparent; border-radius: 4px; padding: 6px 8px 4px; transition: border-color .15s; }
@@ -79,7 +79,7 @@
   .strip .h { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-bottom: 4px; }
   .strip .h b { letter-spacing: 0.06em; }
   .strip.on .h b::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--foszfor); margin-right: 8px; vertical-align: 2px; }
-  .colhead { font-size: 12px; letter-spacing: 0.16em; color: var(--hamu); }
+  .colhead { font-size: 12px; letter-spacing: 0.16em; color: var(--cimke); }
 
   .verdict { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
   .big { font-size: clamp(34px, 4.2vw, 56px); font-weight: 300; white-space: nowrap; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -91,7 +91,7 @@
   table.checks td { padding: 7px 0; border-bottom: 1px solid var(--racs); vertical-align: top; }
   table.checks td:first-child { width: 26px; padding-right: 10px; }
   table.checks td.v { text-align: right; white-space: nowrap; padding-left: 16px; }
-  table.checks td.l { color: var(--hamu); text-align: right; white-space: nowrap; padding-left: 16px; width: 1%; }
+  table.checks td.l { color: var(--cimke); text-align: right; white-space: nowrap; padding-left: 16px; width: 1%; }
   table.checks .fail td { color: var(--foszfor); }
   table.checks .pass td:not(.l) { color: var(--dim); }
   .mark { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--hamu); }
@@ -115,11 +115,11 @@
   #show canvas { display: block; max-width: 100vw; max-height: 100vh; aspect-ratio: 16 / 9; width: min(100vw, calc(100vh * 16 / 9)); }
   #show.idle, #show.idle * { cursor: none; }
   #show .ctl { position: absolute; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center; transition: opacity .3s; }
-  #show .ctl span { color: var(--hamu); font-size: 12px; margin-right: 8px; }
+  #show .ctl span { color: var(--cimke); font-size: 12px; margin-right: 8px; }
   #show .ctl .chip { background: var(--ejfel); }
   #show.idle .ctl, #show.rec .ctl { opacity: 0; pointer-events: none; }
 
-  footer { border-top: 1px solid var(--racs); padding: 28px 0 0; color: var(--hamu); font-size: 12.5px; display: flex; justify-content: space-between; gap: 32px; }
+  footer { border-top: 1px solid var(--racs); padding: 28px 0 0; color: var(--cimke); font-size: 12.5px; display: flex; justify-content: space-between; gap: 32px; }
   footer p { max-width: 760px; }
 
   @media (max-width: 1180px) { .verdict { grid-template-columns: 1fr; } }
@@ -158,8 +158,9 @@
       <div class="row" id="fetch-row">
         <span class="note">Or fetch the grid for</span>
         <input type="date" id="grid-day" class="chip">
+        <button class="chip on" data-days="1">that day</button><button class="chip" data-days="7">the week around it</button>
         <button class="chip" id="grid-fetch">Fetch from Energy-Charts</button>
-        <span class="note" id="grid-note">The Freiburg log, for anywhere on the continental European grid.</span>
+        <span class="note" id="grid-note">The Freiburg log, for anywhere on the continental European grid. The week is three days either side, for a file whose date can't be trusted.</span>
       </div>
       <div class="row">
         <button class="chip" id="demo">Try the demo</button>
@@ -528,7 +529,7 @@ const ENF = (() => {
    *  with a timestamp, or parallel lists of Unix seconds and values) or a
    *  CSV with `unix_s` or `elapsed_s` and `frequency_hz`. */
   function parseReference(text) {
-    const trimmed = text.trim();
+    const trimmed = text.replace(/^\uFEFF/, "").trim();
     let rows = [], clock = "utc";
     if (trimmed.startsWith("{")) {
       const data = JSON.parse(trimmed);
@@ -581,11 +582,26 @@ const ENF = (() => {
     return taps;
   }
 
+  /** The readings as one array from their first second, NaN where a second
+   *  is missing: a week is 604,800 starts, and an array answers far faster
+   *  than a map. Made once per reference. */
+  const denseCache = new WeakMap();
+  function dense(readings) {
+    let d = denseCache.get(readings);
+    if (d) return d;
+    let lo = Infinity, hi = -Infinity;
+    for (const t of readings.keys()) { if (t < lo) lo = t; if (t > hi) hi = t; }
+    const v = new Float64Array(readings.size ? hi - lo + 1 : 0).fill(NaN);
+    for (const [t, hz] of readings) v[t - lo] = hz;
+    denseCache.set(readings, d = { lo, v });
+    return d;
+  }
   function referenceValue(second, taps, readings) {
+    const { lo, v: values } = dense(readings);
     let v = 0;
     for (const [o, w] of taps) {
-      const hz = readings.get(second + o);
-      if (hz === undefined) return null;
+      const hz = values[second + o - lo];
+      if (!(hz === hz) || hz === undefined) return null;
       v += w * hz;
     }
     return v;
@@ -595,12 +611,34 @@ const ENF = (() => {
   // Python's floor and fraction, with its float behaviour.
   const prepare = (valid, shift = 0) => valid.map(([t, hz]) => { const s = t + shift, w = Math.floor(s); return [w, hannTaps(s - w), hz - 50]; });
 
+  /** The prepared readings laid flat in typed arrays, once: the search runs
+   *  this loop for every start, and must add in the same order as
+   *  referenceValue so both give the same numbers to the last bit. */
+  const flatCache = new WeakMap();
+  function flatten(prepared) {
+    if (flatCache.has(prepared)) return flatCache.get(prepared);
+    const m = prepared.length, at = new Int32Array(m + 1), base = new Float64Array(m), xs = new Float64Array(m);
+    let k = 0;
+    for (let i = 0; i < m; i++) { at[i] = k; k += prepared[i][1].length; base[i] = prepared[i][0]; xs[i] = prepared[i][2]; }
+    at[m] = k;
+    const off = new Int32Array(k), wt = new Float64Array(k);
+    for (let i = 0, j = 0; i < m; i++) for (const [o, w] of prepared[i][1]) { off[j] = o; wt[j++] = w; }
+    const flat = { m, at, base, xs, off, wt };
+    flatCache.set(prepared, flat);
+    return flat;
+  }
   function score(start, prepared, readings, minimumPairs) {
     let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
-    for (const [w, taps, x] of prepared) {
-      const hz = referenceValue(start + w, taps, readings);
-      if (hz === null) continue;
-      const y = hz - 50;
+    const { lo, v: values } = dense(readings), { m, at, base, xs, off, wt } = flatten(prepared);
+    reading: for (let i = 0; i < m; i++) {
+      const second = start + base[i] - lo;
+      let hz = 0;
+      for (let j = at[i]; j < at[i + 1]; j++) {
+        const r = values[second + off[j]];
+        if (!(r === r) || r === undefined) continue reading;
+        hz += wt[j] * r;
+      }
+      const x = xs[i], y = hz - 50;
       n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
     }
     if (n < minimumPairs) return null;
@@ -809,14 +847,14 @@ globalThis.ENF = ENF;
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const COL = { ej: "#0B0C0B", ph: "#E6E2D6", dim: "#A9A69C", ha: "#6B7068", ra: "#232623", vi: "#FFB547" };
+const COL = { ej: "#0B0C0B", ph: "#E6E2D6", dim: "#A9A69C", ha: "#6B7068", lb: "#959990", ra: "#232623", vi: "#FFB547" };
 const PH = [230, 226, 214], EJ = [11, 12, 11];
 const FONT = "'JetBrains Mono', ui-monospace, monospace";
 const RATE = 8000;          // the sound is decoded at this rate; the grid's lines sit far below it
 const ALL_HARMONICS = [1, 2, 3, 4, 5, 6, 7, 8];
 const NEAR_S = 120;         // "near the file's own time": starts this far either side
 
-const state = { name: null, samples: null, duration: 0, reference: null, refName: null, nominal: 50, range: "all",
+const state = { name: null, samples: null, duration: 0, reference: null, refName: null, refFetched: false, days: 1, nominal: 50, range: "all",
   hint: null, demoTruth: null, sources: [], selected: new Set(), combined: [], report: null, media: null, busy: 0,
   video: false };
 
@@ -829,6 +867,25 @@ function clock(unix, ms = true) {
 }
 const day = unix => new Date(unix * 1000).toISOString().slice(0, 10);
 const startText = (t, ms = true) => state.reference && state.reference.clock === "utc" ? clock(t, ms) : `${t.toFixed(ms ? 3 : 0)} s`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDate = unix => { const d = new Date(unix * 1000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+/** Whether the reference covers more than one UTC day, so a time of day alone
+ *  no longer says which moment it is. */
+function manyDays() {
+  const r = state.reference;
+  return !!r && r.clock === "utc" && day(r.rows[0][0]) !== day(r.rows[r.rows.length - 1][0]);
+}
+/** A start with its date in front when the time alone would be ambiguous. */
+const stamp = (t, ms = true) => (manyDays() ? shortDate(t) + " " : "") + startText(t, ms);
+/** Ticks for an axis of Unix seconds: steps a clock would use, on whole UTC
+ *  minutes, hours and days, labelled with the date once they pass midnight. */
+const TIME_STEPS = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800];
+const timeStep = (range, target) => TIME_STEPS.find(s => s >= range / target) || 86400 * Math.ceil(range / target / 86400);
+function timeLabel(u, step, range) {
+  if (step >= 86400) return shortDate(u);
+  const hm = clock(u, false).slice(0, step < 60 ? 8 : 5);
+  return range > 86400 && u % 86400 === 0 ? shortDate(u) : hm;
+}
 const mmss = s => `${Math.floor(s / 60)}:${pad2(Math.floor(s % 60))}`;
 function status(text, working = false) { $("status").innerHTML = (working ? '<span class="dot"></span>' : "") + text; }
 function fail(text) { $("status").innerHTML = `<span class="error">${text}</span>`; }
@@ -849,8 +906,8 @@ function niceStep(range, target) {
   const raw = range / target, p = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].map(m => m * p).find(s => s >= raw) || raw;
 }
-function axes(ctx, box, x0, x1, y0, y1, { xLabel, yLabel, xFormat = v => v, yFormat = v => v, xTicks = 8, yTicks = 4 }) {
-  ctx.strokeStyle = COL.ra; ctx.lineWidth = 1; ctx.fillStyle = COL.ha;
+function axes(ctx, box, x0, x1, y0, y1, { xLabel, yLabel, xFormat = v => v, yFormat = v => v, xTicks = 8, yTicks = 4, xStep = null }) {
+  ctx.strokeStyle = COL.ra; ctx.lineWidth = 1; ctx.fillStyle = COL.lb;
   const X = v => box.l + (v - x0) / (x1 - x0) * box.w, Y = v => box.t + (1 - (v - y0) / (y1 - y0)) * box.h;
   const ys = niceStep(y1 - y0, yTicks);
   ctx.textAlign = "right";
@@ -858,7 +915,7 @@ function axes(ctx, box, x0, x1, y0, y1, { xLabel, yLabel, xFormat = v => v, yFor
     ctx.beginPath(); ctx.moveTo(box.l, Y(v) + 0.5); ctx.lineTo(box.l + box.w, Y(v) + 0.5); ctx.stroke();
     ctx.fillText(yFormat(v), box.l - 8, Y(v));
   }
-  const xs = niceStep(x1 - x0, xTicks);
+  const xs = xStep || niceStep(x1 - x0, xTicks);
   ctx.textAlign = "center";
   for (let v = Math.ceil(x0 / xs) * xs; v <= x1 + 1e-9; v += xs) ctx.fillText(xFormat(v), X(v), box.t + box.h + 14);
   if (xLabel) { ctx.textAlign = "right"; ctx.fillText(xLabel, box.l + box.w, box.t + box.h + 30); }
@@ -930,7 +987,7 @@ async function loadMedia(file) {
     suggestDay(hint.best);
     // The file's own date, when it has one and no grid is loaded yet. The
     // search runs once the recording has been measured.
-    if (SERVED && hint.best && !state.reference) await fetchGrid(", the file's own date", false);
+    if (SERVED && hint.best && !state.reference) await fetchGrid(", the file's own date", false, hint.best);
     await analyze();
   } catch (e) {
     fail(`${file.name} could not be read as sound here (${e.message || e}). A WAV made with ffmpeg always works.`);
@@ -940,7 +997,7 @@ async function loadMedia(file) {
 async function loadReference(file) {
   try {
     const reference = ENF.parseReference(await file.text());
-    Object.assign(state, { reference, refName: file.name });
+    Object.assign(state, { reference, refName: file.name, refFetched: false });
     showReference();
     await search();
   } catch (e) { fail(`${file.name}: ${e.message}`); }
@@ -964,7 +1021,7 @@ async function demo() {
     if (state.media) { URL.revokeObjectURL(state.media); state.media = null; }
     $("media-box").innerHTML = "";
     Object.assign(state, { name: "demo", samples: [made.samples], duration: 300, hint: null, demoTruth: made.truth, video: false,
-      reference, refName: "Freiburg, 9 Nov 2026, 19:00 to 20:00 UTC" });
+      reference, refName: "Freiburg, 9 Nov 2026, 19:00 to 20:00 UTC", refFetched: false });
     $("media-name").textContent = "The demo room"; $("drop-media").classList.add("done");
     $("media-note").textContent = "5:00 of made-up sound, 1 channel. Where it starts is hidden in it.";
     showReference();
@@ -979,21 +1036,46 @@ const SERVED = /^https?:$/.test(location.protocol);
 function suggestDay(unix) {
   if (unix && !$("grid-day").dataset.chosen) $("grid-day").value = day(unix);
 }
-async function fetchGrid(why = "", searchAfter = true) {
+/** The UTC days to fetch around the chosen one: that day, or three either
+ *  side of it, never past today. A file's own time close to midnight brings
+ *  the neighbouring day along, so a recording that crosses it still fits. */
+function daysToFetch(center, around) {
+  const at = Date.parse(center + "T00:00:00Z") / 1000, today = day(Date.now() / 1000), out = [];
+  const half = state.days === 7 ? 3 : 0;
+  for (let k = -half; k <= half; k++) out.push(day(at + k * 86400));
+  if (half === 0 && around) {
+    if (around - at < 2 * 3600) out.unshift(day(at - 86400));
+    if (at + 86400 - around < 2 * 3600) out.push(day(at + 86400));
+  }
+  return out.filter(d => d <= today && d >= "2010-01-01");
+}
+async function fetchGrid(why = "", searchAfter = true, around = null) {
   const d = $("grid-day").value;
   if (!d || !SERVED) return;
+  const days = daysToFetch(d, around), merged = new Map(), missing = [];
   state.busy++;
   try {
-    status(`Fetching ${d} from Energy-Charts${why}`, true);
-    const r = await fetch(`grid?day=${encodeURIComponent(d)}`), text = await r.text();
-    if (!r.ok) {
-      let message = text;
-      try { message = JSON.parse(text).error; } catch { /* the server's words as they came */ }
-      fail(`No grid for ${d}: ${message}`);
-      return;
+    for (const [i, one] of days.entries()) {
+      status(`Fetching ${days.length > 1 ? `day ${i + 1} of ${days.length}, ` : ""}${one} from Energy-Charts${why}`, true);
+      const r = await fetch(`grid?day=${encodeURIComponent(one)}`), text = await r.text();
+      if (!r.ok) {
+        let message = text;
+        try { message = JSON.parse(text).error; } catch { /* the server's words as they came */ }
+        // One missing day of a week leaves a gap; a day that is all there is, nothing.
+        if (days.length > 1 && r.status === 404) { missing.push(one); continue; }
+        fail(`No grid for ${one}: ${message}`);
+        return;
+      }
+      // Days are joined second by second: a second at midnight that two days
+      // both carry is kept once.
+      for (const [t, hz] of ENF.parseReference(text).rows) merged.set(t, hz);
     }
-    Object.assign(state, { reference: ENF.parseReference(text), refName: `Freiburg, ${d}` });
+    if (!merged.size) { fail(`Energy-Charts has no grid for ${days[0]} to ${days[days.length - 1]}.`); return; }
+    const rows = [...merged].sort((a, b) => a[0] - b[0]);
+    const name = days.length > 1 ? `Freiburg, ${days[0]} to ${days[days.length - 1]}` : `Freiburg, ${d}`;
+    Object.assign(state, { reference: { clock: "utc", rows, readings: new Map(rows) }, refName: name, refFetched: true });
     showReference();
+    if (missing.length) $("ref-note").textContent += `. Energy-Charts had nothing for ${missing.join(", ")}`;
   } catch (e) {
     fail(`The grid could not be fetched (${e.message}). Is server.py still running?`);
     return;
@@ -1253,11 +1335,12 @@ function drawTrace() {
 function drawSearch() {
   const rep = state.report, { ctx, w, h } = surface($("c-search"), 270), box = { l: 64, t: 30, w: w - 110, h: h - 82 };
   if (!rep.landscape) { $("cap-search").textContent = "No search ran: " + reasonText(rep.reason); return; }
-  const utc = rep.timeBase === "utc", fmt = v => utc ? clock(v, false).slice(0, 5) : v.toFixed(0);
-  const { X, Y } = axes(ctx, box, rep.first, rep.last + 1, -0.25, 1, { xLabel: utc ? "start, UTC" : "start, s", yLabel: "fit (correlation)", xFormat: fmt, xTicks: Math.max(3, Math.floor(box.w / 120)) });
+  const utc = rep.timeBase === "utc", range = rep.last + 1 - rep.first, ticks = Math.max(3, Math.floor(box.w / 120));
+  const step = utc ? timeStep(range, ticks) : null, fmt = v => utc ? timeLabel(v, step, range) : v.toFixed(0);
+  const { X, Y } = axes(ctx, box, rep.first, rep.last + 1, -0.25, 1, { xLabel: utc ? "start, UTC" : "start, s", yLabel: "fit (correlation)", xFormat: fmt, xTicks: ticks, xStep: step });
   ctx.strokeStyle = "rgba(230,226,214,0.35)"; ctx.setLineDash([3, 4]);
   ctx.beginPath(); ctx.moveTo(box.l, Y(0.85) + 0.5); ctx.lineTo(box.l + box.w, Y(0.85) + 0.5); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = COL.ha; ctx.textAlign = "left"; ctx.fillText("0.85", box.l + box.w + 4, Y(0.85));
+  ctx.fillStyle = COL.lb; ctx.textAlign = "left"; ctx.fillText("0.85", box.l + box.w + 4, Y(0.85));
   // Each pixel column: its highest fit, drawn as a bar from the floor.
   const L = rep.landscape, n = L.length, cols = Math.max(1, Math.round(box.w));
   ctx.fillStyle = "rgba(169,166,156,0.55)";
@@ -1284,7 +1367,7 @@ function drawSearch() {
   }
   const lead = cand.length > 1 ? (cand[0].correlation - cand[1].correlation).toFixed(3) : "no runner-up";
   const where = rep.timeBase === "utc" ? " UTC" : "";
-  $("cap-search").innerHTML = `<ol class="cands">${cand.map((c, i) => `<li><b>${i + 1}</b> ${startText(c.start)}${where}<span>fit ${c.correlation.toFixed(3)} · gain ${c.gain.toFixed(2)}</span></li>`).join("")}</ol>`
+  $("cap-search").innerHTML = `<ol class="cands">${cand.map((c, i) => `<li><b>${i + 1}</b> ${stamp(c.start)}${where}<span>fit ${c.correlation.toFixed(3)} · gain ${c.gain.toFixed(2)}</span></li>`).join("")}</ol>`
     + `${n.toLocaleString("en")} starts tried. The best leads the next distinct start by ${lead}; 0.05 is the least that counts.`
     + (state.demoTruth !== null ? " The triangle under the axis is where the demo hid it." : "");
 }
@@ -1322,9 +1405,9 @@ function drawFit() {
   const Yr = v => bottom.t + (1 - (v + rl) / (2 * rl)) * bottom.h;
   ctx.strokeStyle = COL.ra; ctx.beginPath(); ctx.moveTo(bottom.l, Yr(0) + 0.5); ctx.lineTo(bottom.l + bottom.w, Yr(0) + 0.5); ctx.stroke();
   for (let i = 0; i < pts.length; i++) { ctx.fillStyle = COL.dim; ctx.fillRect(X(pts[i][0]) - 0.5, Math.min(Yr(0), Yr(res[i])), 1.5, Math.abs(Yr(res[i]) - Yr(0)) + 0.5); }
-  ctx.fillStyle = COL.ha; ctx.textAlign = "left"; ctx.fillText(`left over, ±${rl.toFixed(0)} mHz`, bottom.l, bottom.t + bottom.h + 14);
+  ctx.fillStyle = COL.lb; ctx.textAlign = "left"; ctx.fillText(`left over, ±${rl.toFixed(0)} mHz`, bottom.l, bottom.t + bottom.h + 14);
   const r = state.report, tag = r.estimate ? "the estimate" : "the best candidate, which is not an estimate";
-  $("cap-fit").textContent = `Grey line: the grid from ${startText(start)} on, averaged as the recording's windows were. Dots: the trace. At ${tag}.`;
+  $("cap-fit").textContent = `Grey line: the grid from ${stamp(start)} on, averaged as the recording's windows were. Dots: the trace. At ${tag}.`;
   drawPlayheads();
 }
 
@@ -1353,7 +1436,7 @@ function drawVerdict() {
   } else {
     const c = r.candidates[0];
     html = `<div class="badge">NO ESTIMATE</div><div class="big" style="font-size:clamp(22px, 2.4vw, 32px); white-space: normal; line-height: 1.25">${reasonText(r.reason)}</div>`
-      + (c ? `<div class="sub">The best start was ${startText(c.start)}${r.timeBase === "utc" ? " UTC" : ""}, fitting ${c.correlation.toFixed(3)}.</div>` : "");
+      + (c ? `<div class="sub">The best start was ${stamp(c.start)}${r.timeBase === "utc" ? " UTC" : ""}, fitting ${c.correlation.toFixed(3)}.</div>` : "");
   }
   const best = r.estimate ? r.estimate.start : r.candidates[0] && r.candidates[0].start;
   const near = !r.estimate && nearFile(r);
@@ -1470,6 +1553,12 @@ document.querySelectorAll("[data-nominal]").forEach(b => b.addEventListener("cli
   document.querySelectorAll("[data-nominal]").forEach(x => x.classList.toggle("on", x === b));
   if (state.samples) await analyze();
 }));
+document.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", async () => {
+  if (state.busy) return;
+  state.days = +b.dataset.days;
+  document.querySelectorAll("[data-days]").forEach(x => x.classList.toggle("on", x === b));
+  if (state.refFetched) await fetchGrid();
+}));
 document.querySelectorAll("[data-range]").forEach(b => b.addEventListener("click", async () => {
   if (state.busy || b.disabled) return;
   setRange(b.dataset.range);
@@ -1519,7 +1608,7 @@ const Show = (() => {
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const PHc = PH, HAc = [107, 112, 104], DIc = [169, 166, 156], VIc = [255, 181, 71];
   // Labels: lighter than the grid's ash, so small capitals still read.
-  const LB = "#959990";
+  const LB = COL.lb;
   const signed = (v, n = 2) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(n);
   const longDate = unix => new Date(unix * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const short = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
@@ -1825,9 +1914,9 @@ const Show = (() => {
       for (let c = 0; c < cols && c < A.w; c++) { const v = d.land[c]; if (v === v && v > -0.25) ctx.fillRect(A.l + c, OY(v), 1, OY(-0.25) - OY(v)); }
       const tried = Math.min(d.rep.landscape.length, Math.max(0, Math.round(scanned - d.first + 1)));
       txt(`${tried.toLocaleString("en")} of ${d.rep.landscape.length.toLocaleString("en")} starts`, A.l + A.w, A.t - 14, 15, LB, { align: "right" });
-      const xs = niceStep(span, 6);
+      const xs = d.utc ? timeStep(span, 6) : niceStep(span, 6);
       for (let u = Math.ceil(d.first / xs) * xs; u <= d.last; u += xs)
-        txt(d.utc ? clock(u, false).slice(0, 5) : u.toFixed(0), OX(u), A.t + A.h + 22, 15, LB, { align: "center" });
+        txt(d.utc ? timeLabel(u, xs, span) : u.toFixed(0), OX(u), A.t + A.h + 22, 15, LB, { align: "center" });
     } else txt("No search ran.", A.l, A.t + A.h / 2, 18, COL.dim);
     ctx.restore();
 
@@ -1931,7 +2020,7 @@ const Show = (() => {
       if (ln) lines.push(ln);
       lines.slice(0, 3).forEach((l, i) => txt(l, x, 806 + i * 44, 32, COL.ph, { weight: 300, alpha: seg(T, P.lock + 0.1 + i * 0.1, P.lock + 0.5 + i * 0.1) }));
       const b = seg(T, P.settle, P.settle + 0.5), y = 806 + lines.slice(0, 3).length * 44 + 20;
-      if (d.top) txt(`Its best guess, ${d.when(d.top.start, false)}${d.utcTag} at fit ${d.top.correlation.toFixed(3)}, passed ${d.passed} of ${d.rep.checks.length} checks.`, x, y, 18, COL.dim, { alpha: b });
+      if (d.top) txt(`Its best guess, ${d.utc ? stamp(d.top.start, false) : d.when(d.top.start, false)}${d.utcTag} at fit ${d.top.correlation.toFixed(3)}, passed ${d.passed} of ${d.rep.checks.length} checks.`, x, y, 18, COL.dim, { alpha: b });
       if (d.near) txt(`Near the file's own time it fits best at ${clock(d.near.start, false)} UTC, ${signed(d.near.start - state.hint.best, 0)} s from the file.`, x, y + 32, 18, COL.dim, { alpha: b });
     }
   }

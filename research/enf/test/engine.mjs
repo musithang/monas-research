@@ -102,6 +102,23 @@ for (const [label, tr] of [["the demo", rounded(trace)], ["150 s of the demo", r
   }
 }
 
+// ---- 4b. Days of reference, with gaps: the demo hour is still found ----
+// Three made-up days with the real hour inside, and a minute missing from
+// each, as a fetched week has: the search reads them as one array.
+{
+  const hourAt = new Map(reference.rows), rows = [], t0 = reference.rows[0][0] - 86400;
+  let v = 0, s = 0x5EED;
+  for (let t = t0; t < t0 + 3 * 86400; t++) {
+    v = 0.999 * v + 0.0055 * ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32 - 0.5);
+    if (t % 86400 >= 7200 && t % 86400 < 7260) continue;
+    rows.push([t, hourAt.has(t) ? hourAt.get(t) : 50 + v]);
+  }
+  const days = { clock: "utc", rows, readings: new Map(rows) }, [f, l] = ENF.searchRange(trace, days);
+  const found = await ENF.assess(trace, days, f, l);
+  check(found.landscape.length === l - f + 1, "the search over days did not try every start");
+  check(found.estimate && Math.abs(found.estimate.start - demo.truth) < 0.1, `over three days the demo was found ${found.estimate ? found.estimate.start - demo.truth : found.reason}`);
+}
+
 // ---- 5. The references people bring ----
 const charts = JSON.stringify({ endpoint: "frequency", unit: "Hz", data: [
   { timestamp: "2026-11-09T19:00:00Z", values: { frequency: 49.9878 } },
@@ -111,6 +128,7 @@ const parsed = ENF.parseReference(charts);
 check(parsed.clock === "utc" && parsed.rows.length === 2 && parsed.readings.get(1794250802) === 49.9848, "an Energy-Charts response does not parse");
 check(ENF.parseReference("elapsed_s,frequency_hz\n1,50.01\n2,\n3,50.02\n").clock === "relative", "a relative CSV does not parse");
 const older = ENF.parseReference(JSON.stringify({ unix_seconds: [1795977000, 1795977001, 1795977002], data: [49.9832, null, 49.9821], deprecated: false }));
+check(ENF.parseReference("\uFEFFunix_s,frequency_hz\n1,50.01\n2,50.02\n").rows.length === 2, "a CSV that opens with a byte-order mark does not parse");
 check(older.clock === "utc" && older.rows.length === 2 && older.readings.get(1795977002) === 49.9821, "Energy-Charts' parallel-list response does not parse");
 
 console.log(fail.length ? "FAIL\n" + fail.join("\n") : "PASS");
